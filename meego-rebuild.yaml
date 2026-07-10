@@ -166,6 +166,59 @@ actions:
       - l10n-pack-en-us
       - l10n-app-common
 
+  # Real N9 UI stack, captured live from the device (device-reference/runtime-stack.md):
+  # the compositing window manager (+mdecorator), the system UI (status bar / lock
+  # screen / system dialogs), the shared theme daemon (mthemedaemon, in
+  # libmeegotouch-bin), the base + system themes, and the Maliit virtual keyboard.
+  # matchbox stays installed but meego-session selects mcompositor at runtime.
+  #
+  # Aegis is EXCLUDED: aegis-install (which dpkg-diverts /usr/bin/dpkg) and
+  # aegis-enabler (validator-init) are replaced by inert same-version shims in
+  # packages-extra, so no aegis code runs even though libaegis-crypto1/libcreds2 are
+  # pulled transitively (Pre-Dep of applauncherd-invoker). devicelock is dep-stripped
+  # (repack-deps.json) to drop its aegis + tracker + commhistory subtree.
+  - action: apt
+    packages:
+      - mcompositor
+      - system-ui
+      - libmeegotouch-bin
+      - meegotouchtheme
+      - system-ui-theme-nokia
+      - meego-im-uiserver
+      - meego-im-context
+      - devicelock
+
+  # Device daemons — installed best-effort so the binaries exist (mce drives display
+  # blank + orientation, sensord = accelerometer, dsme = device state, ohm = resource
+  # policy, profiled = profiles). Most need hardware absent under qemu; several are
+  # dep-stripped (repack-deps.json: ohm-plugins-misc drops telepathy, timed drops the
+  # csd telephony stack, sysinfod drops libbb5/aegis) so they install without dragging
+  # the modem/telephony/telepathy subtrees.
+  - action: apt
+    packages:
+      - mce
+      - dsme
+      - sensord
+      - ohm
+      - ohm-plugins-misc
+      - profiled
+
+  # Offline stock apps to populate the launcher grid. These pull the tracker / accounts
+  # / telephony client chains (acceptable). Their `tracker (>= 0.10.29)` dependency is
+  # the DAEMON, which resolves to Debian's current tracker (version >> maemo 0.10.37, so
+  # apt prefers it over the local repo's copy) rather than the old maemo indexer.
+  # A separate apt action so a single app failure doesn't take down the UI stack above.
+  - action: apt
+    packages:
+      - gallery
+      - mediaviewer
+      - camera-ui
+      - music-suite
+      - video-suite
+      - office-tools
+      - calendar
+      - contacts
+
   # X11 stack for UI testing on the qemu virt display (virtio-gpu / modesetting).
   # Software GL (llvmpipe) via libgl1-mesa-dri already installed above.
   - action: apt

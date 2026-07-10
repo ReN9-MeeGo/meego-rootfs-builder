@@ -1,0 +1,77 @@
+account-plugin-skype	Skype	dbus-send --session --print-reply --type
+accounts-ui	Service accounts	/usr/bin/invoker --single-instance --type
+angrybirdsfreemagic	Angry Birds	/opt/rovio/angrybirdsfreemagic/bin/angrybirdsfreemagic -graphicssystem meego
+anyarena	AnyArena.com	invoker --single-instance --type
+apnews	AP Mobile	/usr/bin/invoker --type
+calc	Calculator	/usr/bin/invoker --splash /usr/share/themes/blanco/meegotouch/images/splash/meegotouch-calculator-splash.jpg --type
+calendar	Calendar	/usr/bin/invoker --type
+call-history	Phone	/usr/bin/invoker --type
+camera-ui	Camera	/usr/bin/invoker --type
+clock	Clock	/usr/bin/invoker --single-instance --splash /usr/share/themes/blanco/meegotouch/images/splash/meegotouch-clock-splash.jpg --type
+contacts	Contacts	/usr/bin/invoker --type
+contacts	Open Contact Card	
+contacts	Open Contact Card for highlight	
+contacts	Open Contact Card for highlight	
+contacts	Open Contact Card for highlight	
+contacts	Open Contact Card for highlight	
+duicontrolpanel	Settings	/usr/bin/invoker --type
+duicontrolpanel-certificatesapplet	Install certificate	/usr/bin/certificate_install %U
+facebookn9	Facebook	invoker --single-instance --type
+facebookqml	Facebook	facebook-starter
+feedreader	Feeds	/path/not/used
+feedreader	feedService	
+feedreader	feedService	
+fenix-meegotouch	Fenix Mail	/usr/bin/invoker --global-syms --wait-term --type
+gallery	Gallery	/usr/bin/invoker --type
+gallery	Show	
+gof2	GOF2	/opt/gof2/bin/gof2 gof2 1.0.0
+grob	Web	/usr/bin/invoker --type
+grob	Web Search	/usr/bin/browser
+grob-settings	Baidu	/usr/bin/browser
+grob-settings	Bing	/usr/bin/browser
+grob-settings	Google	/usr/bin/browser
+grob-settings	Yandex	/usr/bin/browser
+health	Health	invoker --single-instance --type
+joikuspot	Wi-Fi Hotspot	invoker --type
+libfeedengine	feedtransfer	
+maga	Magazine	invoker --single-instance --splash
+maps	Maps	/usr/bin/invoker --type
+mediaviewer	MediaViewer	/usr/bin/invoker --splash
+meego-terminal	Terminal	/usr/bin/meego-terminal
+meetelegram	MeeTeleGram	/usr/bin/invoker --single-instance --splash
+messaging-ui	Conversations	/usr/bin/invoker --type
+messaging-ui	Show message	
+morpheus	Open In Ovi Music	/usr/bin/invoker --single-instance --splash /usr/share/themes/blanco/meegotouch/images/splash/meegotouch-music-store-splash.jpg --type
+morpheus	Ovi Music	/usr/bin/invoker --single-instance --splash /usr/share/themes/blanco/meegotouch/images/splash/meegotouch-music-store-splash.jpg --type
+music-suite	Music	/usr/bin/invoker --global-syms --single-instance --type
+music-suite	Play	
+music-suite	PlayPlaylist	
+music-suite	PlayTempFile	
+nfsshift	NFS Shift	/opt/ea-mobile-nfsshift/startup.sh
+nokia-drive-qml	Drive	/usr/bin/drive-qml
+nokia-share-ui	Share UI	/usr/bin/share-ui
+nokia-transfer-ui	Transfer UI	/usr/bin/transfer-ui --showUI
+notes	Notes	/usr/bin/invoker --wait-term --delay
+office-tools	Office	invoker --type
+office-tools	Office 	invoker --type
+office-tools	Office tools	invoker -s --splash
+ovistoreclient	Store	/usr/bin/invoker --single-instance --splash /usr/share/themes/blanco/meegotouch/images/splash/meegotouch-store-splash.jpg --type
+package-manager-ui	Install UI	
+realgolf2011	RealGolf2011	/opt/realgolf2011/bin/RealGolf2011
+sdk-connectivity-tool	SDK Connectivity	/usr/lib/sdk-connectivity-tool/bin/mad-withhome.sh /usr/bin/single-instance /usr/lib/sdk-connectivity-tool/bin/sdk-connectivity-tool
+search	Search	/usr/bin/invoker --type
+signon-ui	signon-ui-uri-handler	/usr/bin/signon-ui-uri-handler
+sync-ui	Synchronization	/usr/bin/invoker --type
+tnpclient	Track & Prot.	tnpui
+together	Together	/usr/bin/invoker --type
+twitter-qml	Twitter	/usr/bin/invoker --single-instance --splash /usr/share/twitter/twitter-splash.png --type
+userguide	Open a User Guide page	/usr/bin/invoker --type
+userguide	User Guide	/usr/bin/invoker --type
+video-editor-ui	Video Editor	/usr/bin/video-editor-ui %U
+video-suite	Play	
+video-suite	Video & TV	/usr/bin/invoker --type
+video-youtube-plugin	YouTube	
+videosheetplayer	VideoSheetPlayer	/usr/bin/invoker --type
+warehouse	Warehouse	xdg-open openrepos://client/start
+wxapp	AccuWeather	/usr/bin/invoker --single-instance --splash
+zingmp3	Zing Mp3	invoker --single-instance --type

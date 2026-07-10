@@ -26,5 +26,34 @@
     "remove": [
       "tracker"
     ]
+  },
+  "devicelock": {
+    "remove": [
+      "aegis-crypto-tools",
+      "clean-device",
+      "devicelock-secureclean",
+      "libbb5-0",
+      "libcommhistory0",
+      "libmessagingif0",
+      "libqtm-contacts",
+      "libtracker-sparql",
+      "libqtsparql0",
+      "mssf-qt"
+    ]
+  },
+  "ohm-plugins-misc": {
+    "remove": [
+      "osso-mission-control"
+    ]
+  },
+  "sysinfod": {
+    "remove": [
+      "libbb5-0"
+    ]
+  },
+  "timed": {
+    "remove": [
+      "libcellular-qt1"
+    ]
   }
 }

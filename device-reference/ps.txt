@@ -1,0 +1,188 @@
+PID   USER     COMMAND
+    1 root     /sbin/init
+    2 root     [kthreadd]
+    3 root     [ksoftirqd/0]
+    4 root     [events/0]
+    5 root     [khelper]
+    6 root     [netns]
+    7 root     [async/mgr]
+    8 root     [sync_supers]
+    9 root     [bdi-default]
+   10 root     [kblockd/0]
+   11 root     [omap2_mcspi]
+   12 root     [twl4030-irqchip]
+   13 root     [irq/7-TWL4030-P]
+   14 root     [irq/378-twl4030]
+   15 root     [kmmcd]
+   16 root     [bluetooth]
+   17 root     [cfg80211]
+   18 root     [kondemand/0]
+   19 root     [khungtaskd]
+   20 root     [kswapd0]
+   21 root     [aio/0]
+   22 root     [crypto/0]
+   51 root     [dsi]
+   52 root     [pnd]
+   53 root     [pnd/err]
+   54 root     [TWL4030-madc-h]
+   55 root     [irq/371-twl4030]
+   56 root     [irq/221-atmel_m]
+   57 root     [bcc]
+   58 root     [irq/377-twl5031]
+   67 root     [tlv320dac33]
+   68 root     [krfcommd]
+   69 root     [irq/203-wl1273-]
+   70 root     [mmcqd]
+   71 root     [jbd2/mmcblk0p2-]
+   72 root     [ext4-dio-unwrit]
+   84 root     [flush-179:0]
+  158 root     /sbin/udevd --daemon
+  179 root     [h4p_pm]
+  181 root     [irq/376-twl4030]
+  185 root     [irq/369-twl4030]
+  192 root     [irq/374-twl5031]
+  197 root     [aci]
+  210 root     [irq/384-AvPlugD]
+  214 root     [irq/243-apds990]
+  231 root     [irq/255-bcm4751]
+  234 root     [irq/236-pn544]
+  239 root     [mboxd/0]
+  255 root     [vibra]
+  279 root     [irq/341-lis3lv0]
+  281 root     [sgx_perf]
+  283 root     [irq/340-lis3lv0]
+  285 root     [phy0]
+  353 messageb /usr/bin/dbus-daemon --system --nofork
+  357 root     /sbin/dsme -p /lib/dsme/libstartup.so
+  388 root     /sbin/ssyslogd -n
+  390 root     /sbin/dsme-server -p /lib/dsme/libstartup.so
+  433 root     /usr/lib/gconf2/gconfd-2
+  495 root     /usr/sbin/hald --verbose=no --daemon=no --use-syslog --retain-privileges
+  513 root     hald-runner
+  520 root     [bridge_rec_queu]
+  523 root     [SGXOSTimer/0]
+  526 root     [sgx_misr]
+  533 root     {pvrsrv-watch.sh} /bin/sh /usr/sbin/pvrsrv-watch.sh
+  552 root     /usr/bin/Xorg -logfile /tmp/Xorg.0.log -core -background none -logverbose 1 -verbose -1 -nocursor -noreset -novtswitch -s 0 -sigstop
+  554 root     cat /sys/kernel/debug/pvr//hwrec_event
+  558 root     /sbin/mce --force-syslog
+  566 root     /usr/sbin/sshd -o PermitRootLogin=no -D -4
+  582 root     /usr/sbin/ohmd --no-daemon
+  584 pulse    /usr/bin/pulseaudio --system --high-priority --log-level=0
+  588 user     {Xsession} /bin/sh /etc/X11/Xsession
+  612 aegisfs  /usr/bin/aegisfs
+  621 root     /usr/bin/infoserver
+  637 root     {hald-addon-inpu} hald-addon-input: Listening on /dev/input/event3 /dev/input/event4 /dev/input/event5 /dev/input/event1 /dev/input/event0
+  641 root     /usr/sbin/sensord
+  656 root     {fifo-to-initctl} /bin/sh /etc/init/xsession/fifo-to-initctl.sh
+  657 user     sleep 999999
+  658 aegisfs  /usr/bin/aegisfs
+  661 aegisfs  /usr/bin/aegisfs
+  662 csd      /usr/sbin/csd -z -p call autorej=0,autoans=0,ecall_detach_pdp=true -p csnet debug=3,att_bars=false,unicode_names=false,forced_dual_mode=false,cell_name_display=false -p gprs -p info -p sim1 -p simatk -p simpb1 -p sms sms_enable_resends=true,sms_retry_timeout=250,sms_retry_count=10,sms_dump_incoming=false,sms_dump_outgoing=false,sms_enable_cs_default_route=true -p ss ss_auto_interrogate=true
+  664 aegisfs  /usr/bin/aegisfs
+  665 aegisfs  /usr/bin/aegisfs
+  667 nobody   /usr/sbin/dnsmasq -k -i lo -a 127.0.0.1 -z -1
+  669 aegisfs  /usr/bin/aegisfs
+  670 aegisfs  /usr/bin/aegisfs
+  671 root     /usr/lib/hal/hald-addon-bme
+  674 aegisfs  /usr/bin/aegisfs
+  676 aegisfs  /usr/bin/aegisfs
+  680 aegisfs  /usr/bin/aegisfs
+  682 aegisfs  /usr/bin/aegisfs
+  684 aegisfs  /usr/bin/aegisfs
+  705 root     [cqueue]
+  714 user     dbus-daemon --session --nofork --print-address=5 --print-pid=6
+  717 root     /usr/sbin/sscd --no-info --pidfile=/var/run/sscd.pid
+  737 root     /usr/bin/timed
+  745 user     -sh -c exec /usr/bin/mthemedaemon 2>&1 | /usr/bin/logger -t mthemedaemon
+  754 user     /usr/bin/mthemedaemon
+  755 user     /usr/bin/logger -t mthemedaemon
+  759 root     /usr/sbin/pcfd -c /etc/pcfd.conf
+  836 root     /usr/sbin/usb_moded
+  839 bme      /usr/sbin/bme_RX-71 -u -l syslog -v 5 -c /usr/lib/hwi/hw/rx71.so
+  847 user     /usr/bin/applauncherd.bin --boot-mode                                                   
+  856 user     /usr/bin/mcompositor
+  871 user     /usr/bin/sysuid -graphicssystem meego
+  873 root     /usr/sbin/qmkeyd2
+  880 user     /usr/bin/devicelockd -remote-theme -prestart
+  911 user     /usr/bin/meego-im-uiserver -remote-theme -use-self-composition
+  920 user     /usr/bin/meegotouchhome -remote-theme -upstart -graphicssystem meego -prestart
+  958 user     /usr/bin/conndlgs
+  961 user     /usr/bin/applifed.x
+  993 root     /usr/bin/signond
+ 1017 user     /usr/lib/meegotouch/applicationextensions/mapplicationextensionrunner 920_ecb86a6810f2644238ed5e98944fb125 /usr/share/meegotouch/applicationextensions/events-weather.desktop
+ 1023 root     [kstriped]
+ 1028 root     [loop0]
+ 1031 user     /usr/bin/mservicemapper
+ 1037 user     /usr/bin/celluid -prestart
+ 1048 user     /usr/sbin/immvibed --no-fork
+ 1053 user     /usr/bin/ngfd
+ 1060 user     /usr/bin/simlockd
+ 1063 user     /usr/bin/meegofeedbackd --log --syslog
+ 1088 user     /usr/bin/profiled
+ 1106 root     /usr/sbin/wlancond
+ 1115 user     {mission-control} mc-dbus-wrapper
+ 1118 user     /usr/lib/telepathy/mission-control-5
+ 1125 root     /usr/sbin/wappushd -b
+ 1134 user     /usr/lib/telepathy/telepathy-ring
+ 1136 user     /usr/bin/mmsd
+ 1220 root     [kdmflush]
+ 1221 root     [kcryptd_io]
+ 1223 root     [kcryptd]
+ 1289 nobody   /usr/sbin/dnsmasq -z -R -i usb0 -I lo -h -5 -p 0 -F 192.168.2.14,192.168.2.14,9999h -C /dev/null --dhcp-option=6 --dhcp-option=3 -9 -6 /usr/lib/sdk-connectivity-tool/usbdhcpd.sh -x /var/run/dnsmasq-maddev.pid
+ 1290 root     /usr/sbin/dnsmasq -z -R -i usb0 -I lo -h -5 -p 0 -F 192.168.2.14,192.168.2.14,9999h -C /dev/null --dhcp-option=6 --dhcp-option=3 -9 -6 /usr/lib/sdk-connectivity-tool/usbdhcpd.sh -x /var/run/dnsmasq-maddev.pid
+ 1365 root     /usr/sbin/bluetoothd -n
+ 1370 root     /usr/sbin/icd2 -l2
+ 1374 root     /sbin/udevd --daemon
+ 1379 root     /sbin/udevd --daemon
+ 1385 user     /usr/bin/transfer-ui
+ 1398 user     /usr/bin/msyncd
+ 1404 user     /usr/bin/invoker --type=m --wait-term /usr/bin/conndlgs
+ 1410 user     /usr/bin/call-ui -prestart
+ 1422 user     {mission-control} mc-dbus-wrapper
+ 1424 user     /usr/bin/feedengine
+ 1436 user     invoker --type=qt -o /usr/bin/applifed.x
+ 1499 user     /usr/bin/positioningd
+ 1509 user     /usr/bin/odnp-fpcd
+ 1511 user     /usr/lib/tracker/tracker-store
+ 1523 user     /usr/lib/obex/obexd --nodaemon --plugin=mas:opp:ftp:pcsuite:pbap:bluetooth:usb:filesystem --symlinks --root .obex-root --root-setup /usr/bin/obex-root-setup --capability !/usr/bin/gen-obex-capability.sh
+ 1543 user     /usr/lib/tracker/tracker-miner-fs
+ 1619 user     /usr/bin/invoker --type=m /usr/bin/call-ui -prestart
+ 1621 user     /usr/bin/call-history -prestart
+ 1625 location /usr/bin/nped
+ 1639 location /usr/bin/nped
+ 1670 user     /usr/bin/ohm-session-agent
+ 1679 user     /usr/bin/invoker --type=m /usr/bin/call-history -prestart
+ 1680 user     /usr/bin/messaging-ui -prestart
+ 1718 user     /usr/bin/invoker --type=m /usr/bin/messaging-ui -prestart
+ 1719 user     /usr/bin/fenix -prestart
+ 1744 user     /usr/bin/invoker --global-syms --wait-term --type=m /usr/bin/fenix -prestart
+ 1745 user     /usr/bin/contacts -prestart
+ 1774 user     /usr/bin/contactsd
+ 1781 user     /usr/bin/invoker --type=m /usr/bin/contacts -prestart
+ 1782 user     /usr/bin/organiser -prestart
+ 1818 user     /usr/bin/invoker --type=m /usr/bin/organiser -prestart
+ 1819 user     /usr/bin/grob -prestart
+ 1824 user     /usr/bin/simatkuid.bin
+ 1851 user     /usr/bin/invoker --type=m /usr/bin/grob -prestart
+ 1852 user     /usr/bin/camera-ui -prestart
+ 1857 user     /usr/bin/commhistoryd
+ 1895 user     /usr/bin/invoker --type=m /usr/bin/camera-ui -prestart
+ 1918 nfc      /usr/sbin/nfcd
+ 1940 user     /usr/bin/mdecorator -software -remote-theme
+ 1955 user     /usr/bin/clipboard
+ 1965 user     /usr/bin/smartsearch
+ 1985 user     /usr/bin/presenced
+ 2029 user     /usr/bin/usetimed
+ 2045 root     /usr/bin/tonegend -b 100 -r 20
+ 2130 user     booster-d
+ 2131 user     booster-q
+ 2132 user     booster-m
+ 2133 user     booster-e
+ 2179 root     sshd: user [priv]
+ 2181 user     {sshd} sshd: user@pts/0
+ 2182 user     -sh
+ 2239 root     sshd: user [priv]
+ 2241 user     sshd: user@notty
+ 2242 user     sh -c ps aux 2>/dev/null || ps -ef 2>/dev/null || ps w
+ 2243 user     ps aux

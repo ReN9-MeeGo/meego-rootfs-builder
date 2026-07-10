@@ -1,0 +1,247 @@
+# Likely meta-packages (>=5 deps, <=200kB installed)
+
+- **mp-harmattan-454-pr** — 1047 deps, 0kB — This Nokia N9 update brings you many quality improvements
+- **xt9-essential-plugins** — 29 deps, 32kB — The XT9 (TM) essential language plugins
+- **libnokia-publish-ui0** — 24 deps, 108kB — Nokia Publish UI
+- **share-ui-nokia-plugin** — 21 deps, 132kB — Nokia Share UI methods plugin
+- **contacts-settings** — 21 deps, 120kB — Control panel applet for contact settings.
+- **nokia-share-ui-plugin-webupload** — 20 deps, 92kB — Webupload publish plugin for Share UI
+- **as-info-ui** — 20 deps, 196kB — ActiveSync info UI Apication to show current ActiveSync synchronizatio
+- **account-plugin-flickr** — 20 deps, 144kB — Flickr Account provider plugin
+- **libnaccounts-ui0** — 18 deps, 200kB — Nokia Accounts-ui plugin development library Library which contains th
+- **account-plugin-youtube** — 18 deps, 96kB — Youtube plugin for accounts-ui Provider plugin for creating Youtube ac
+- **account-plugin-twitter** — 18 deps, 160kB — Twitter plugin for accounts-ui Provider plugin for creating Twitter ac
+- **geoengine-mapwidget** — 17 deps, 152kB — Geo Engine Map Widget library package Library package of Geo Engine Ma
+- **webupload-service-youtube** — 16 deps, 176kB — Webupload plugin for youtube
+- **webupload-service-picasa** — 16 deps, 172kB — Webupload plugin for Picasa
+- **libvideo-renderer-gst-playbin2** — 16 deps, 140kB — provides a video renderer engine based on GStreamer playbin2
+- **duicontrolpanel-countersapplet** — 16 deps, 100kB — Data counters and call timers applet.
+- **devicelock-settingsui** — 16 deps, 156kB — Settings interface for the devicelock.
+- **libtracker-extract** — 15 deps, 176kB — Tracker metadata extraction library for 3rd party file types.
+- **libqt4-meegographicssystem** — 15 deps, 132kB — Qt 4 MeeGo graphics system plugin Qt is a cross-platform C++ applicati
+- **libpublishwidgets0** — 15 deps, 76kB — Publish widgets
+- **libmessagingif0** — 15 deps, 76kB — Messaging service API Messaging service API library
+- **libemailsettings** — 15 deps, 160kB — Control panel applet for the email application
+- **clockreminderplugin** — 15 deps, 172kB — Alarm Notification widget plugin ; used by voland to display as per po
+- **account-plugin-google-talk** — 15 deps, 88kB — Google-talk service plugin for accounts-ui Service plugin for configur
+- **account-plugin-gmail-common** — 15 deps, 104kB — GMail/GoogleMail binary service plugin for accounts-ui Binary service 
+- **presence-ui** — 14 deps, 184kB — Maemo presence UI This package contains maemo availability application
+- **phonet-at** — 14 deps, 140kB — Complete AT commands interpreter This provides the complete set of sup
+- **ota-settings** — 14 deps, 136kB — OMA Client Provisioning GPRS access point settings handler Handles Ove
+- **libicd-network-gprs** — 14 deps, 188kB — ICd2 GPRS network configuration module
+- **developer-mode** — 14 deps, 84kB — Developer Mode
+- **phoneactivation-sms-handler** — 13 deps, 144kB — Phone Activation SMS handler
+- **meegotouch-controlpanelmynokiaapplet** — 13 deps, 72kB — My Nokia applet.
+- **libqtwebkit-meegotouchplugin** — 13 deps, 160kB — Qt 4 WebKit platform plugin for Meego Touch Framework
+- **libqtcontacts-calendaractions** — 13 deps, 136kB — QtContacts plugin providing contact actions for dates
+- **libgallerycamera** — 13 deps, 188kB — Camera's postcapture page
+- **duicontrolpanel-resetapplet** — 13 deps, 120kB — Device clearing and restore settings applet.
+- **alarmstatusmenuplugin** — 13 deps, 188kB — Alarm Status Menu Plug-in
+- **stserver** — 12 deps, 140kB — Test and Service Software selftestserver This selftest server provides
+- **policy-context-daemon** — 12 deps, 160kB — Policy CF provider daemon This package provides pcfd, a daemon which e
+- **ohm-plugin-prolog** — 12 deps, 52kB — A prolog-based OHM rule engine plugin
+- **nokia-share-ui** — 12 deps, 96kB — Nokia Share UI
+- **mms-share-plugin** — 12 deps, 100kB — MMS share UI plugin This package contains share UI plugin for MMS
+- **meegofeedback-pulseaudio** — 12 deps, 124kB — MeegoFeedback daemon's PulseAudio backend meegofeedback-pulseaudio pro
+- **meego-im-uiserver** — 12 deps, 156kB — MeegoTouch Input Method UI Server MeegoTouch Input Method UI Server
+- **mcompositor-swipe** — 12 deps, 176kB — mcompositor swipe plugin
+- **location-ui** — 12 deps, 88kB — Location framework ui components Dialogs and other ui components neede
+- **libsocial-contacts-actions** — 12 deps, 136kB — Contacts action plugin for Facebook and Twitter Contacts action plugin
+- **libsignon-ui0** — 12 deps, 172kB — Signon-ui library Library which contains the common widgets for using 
+- **libicd-network-wlan** — 12 deps, 84kB — ICd2 plugin for WLAN networking The WLAN plugin for ICd2 that provides
+- **libcontactsvoicemail0** — 12 deps, 160kB — Contacts Voicemail API and VoicemailStore
+- **libcontactspicker0** — 12 deps, 108kB — Convenience wrapper for Contact Picker DUI Service Framework calls
+- **duicontrolpanel-regionformatapplet** — 12 deps, 200kB — Regionformat applet for the control panel application
+- **duicontrolpanel-aboutapplet** — 12 deps, 168kB — The about-product applet that shows device and software informations.
+- **csd-simatk** — 12 deps, 96kB — CSD plugin for SIM Application Toolkit SIM Application Toolkit plugin 
+- **call-ui-events-extension** — 12 deps, 112kB — Status menu plugin to provide a shortcut to the call-ui
+- **aegisfs** — 12 deps, 172kB — AegisFS FUSE cryptofilesystem AegisFS FUSE cryptofilesystem
+- **search** — 11 deps, 84kB — Search application This package contains Search application
+- **osso-wlan** — 11 deps, 160kB — WLAN control daemon Provides DBUS API for controlling WLAN
+- **ohm-plugin-resolver** — 11 deps, 76kB — OHM dependecy resolver plugin
+- **mssf-qt** — 11 deps, 128kB — Qt Wrapper for MSSF components Wrap a number of Mssf libraries with Qt
+- **mediaviewer** — 11 deps, 108kB — mediaviewer application
+- **libtimepicker0** — 11 deps, 140kB — TimePicker widget library TimePicker widget library
+- **libsignoncrypto-qt** — 11 deps, 88kB — DBus messages encryption for signon-qt Library for encoding/decoding o
+- **libqtcontacts-simcard** — 11 deps, 192kB — QtContacts plugin providing access to contacts on the sim card.
+- **libmmsprovis1** — 11 deps, 168kB — MMS provisioning library This library allows to provision MMS settings
+- **libfeedsettings** — 11 deps, 132kB — Contains control panel applet for feed engine settings.
+- **libaccounts-glib0** — 11 deps, 184kB — Maemo Accounts library A low-level library for managing accounts setti
+- **gstreamer0.10-x** — 11 deps, 200kB — GStreamer plugins for X11 GStreamer is a streaming media framework, ba
+- **duicontrolpanel-displayapplet** — 11 deps, 164kB — Display settings applet.
+- **duicontrolpanel-devmodeapplet** — 11 deps, 148kB — DUI Control Panel Developer Mode Applet Developer Mode applet for enab
+- **contacts-utils** — 11 deps, 80kB — People-Contacts utilities
+- **conn-dui-settings-nfc** — 11 deps, 112kB — NFC settings plugin for Connectivity UI This package contains a NFC se
+- **conn-dui-conndlgs** — 11 deps, 116kB — Connectivity dialogs daemon This package contains a pluggable dialogs 
+- **as-invitations-plugin** — 11 deps, 148kB — MfE invitations plugin Mail for Exchange invitations plugin
+- **applifed** — 11 deps, 188kB — Application life-cycle daemon Application life-cycle daemon that manag
+- **upstart-compat-sysv** — 10 deps, 172kB — compatibility for System-V-like init This package contains compatibili
+- **telepathy-mission-control-5** — 10 deps, 200kB — management daemon for Telepathy real-time communication framework Tele
+- **signon-default-key-extension** — 10 deps, 92kB — Default key extension for signon Extension plugin for the signon daemo
+- **qmafw-renderer-policy-plugin** — 10 deps, 80kB — QMAFW renderer policy plugin QMAFW renderer policy plugin for Maemo6 t
+- **phonet-at-phonebook** — 10 deps, 156kB — Handling AT +CPBS, +CPBR, +CPBW commands for DC, MC, ME, RC phonebooks
+- **nokia-transfer-ui-event-extension** — 10 deps, 144kB — Nokia Transfer-UI Event Extension plugin
+- **meegofeedbackd** — 10 deps, 148kB — Manages non-graphical input feedbacks, such as haptics
+- **mediaextension-interfaces** — 10 deps, 84kB — Libraries for media extensions Contains the libraries needed for devel
+- **libvideosettings** — 10 deps, 148kB — Control panel applet for Videos & TV settings Control panel applet for
+- **libvideodolbysettings** — 10 deps, 92kB — Video settings plugin for dolby Video settings plugin for Dolby
+- **libtelepathy-qt4-farsight1** — 10 deps, 44kB — Telepathy/Farsight integration - Qt 4 library telepathy-qt4-farsight p
+- **libqt4-wbmp** — 10 deps, 140kB — Image format plugin fo Qt to support WBMP images
+- **libphoneactivation0** — 10 deps, 168kB — Phone Activation library Library for activate the phone via the PA/Che
+- **libmusicsuitesettings** — 10 deps, 136kB — Control panel applet for Music Suite settings Control panel applet for
+- **libmusicsuiteinspiremesettings** — 10 deps, 84kB — Plugin for Music application InspireMe widget settings Plugin for Musi
+- **libmusicsuitedolbysettings** — 10 deps, 100kB — Plugin for Music application dolby settings Plugin for Music applicati
+- **libaegis-certman0** — 10 deps, 164kB — Aegis certificate management shared library Aegis certificate manageme
+- **grob-settings** — 10 deps, 192kB — Simple browser browser settings Simple and good browser settings
+- **duicontrolpanel-privatemodeapplet** — 10 deps, 84kB — Private mode control panel applet
+- **duicontrolpanel-offlineapplet** — 10 deps, 76kB — Offline settings applet.
+- **duicontrolpanel-eventfeedupdateapplet** — 10 deps, 84kB — Event feed update control panel applet
+- **duicontrolpanel-batteryapplet** — 10 deps, 168kB — Battery settings applet.
+- **duicontrolpanel-applets** — 10 deps, 8kB — Meta package depending on all available plugins
+- **csd-ss** — 10 deps, 136kB — SS service plugin for cellular services daemon Plugin for controlling 
+- **csd-sms** — 10 deps, 160kB — SMS service plugin for cellular services daemon Plugin for controlling
+- **usb-moded** — 9 deps, 124kB — usb_moded - USB mode controller Usb_moded is a daemon to control the U
+- **signon-oauth2plugin** — 9 deps, 152kB — OAuth2 authentication plugin for Single Sign On (SSO) OAuth2 authentic
+- **signon-flickrplugin** — 9 deps, 144kB — Flickr authentication plugin for SignOn
+- **signon-dropboxplugin** — 9 deps, 140kB — Dropbox authentication plugin for SignOn
+- **phonet-at-isi** — 9 deps, 116kB — AT commands for ISI cellular modems This plugin enables AT commands bu
+- **libtelepathy-farsight0** — 9 deps, 132kB — Telepathy-farsight library The telepathy-farsight linkage library
+- **libsaveas** — 9 deps, 120kB — Contains the saveas dialog
+- **libpresenceif0** — 9 deps, 88kB — Presence widgets library Presence widgets library
+- **libnotificationsystem0** — 9 deps, 100kB — Notification System Library
+- **gst-gltexture** — 9 deps, 84kB — texture streaming sink for GStreamer texture streaming sink for GStrea
+- **gprs-provisioning** — 9 deps, 76kB — ICd2 GPRS provisioning module
+- **duicontrolpanel-usbapplet** — 9 deps, 96kB — USB applet for the control panel application
+- **devicelock-settings-remotetnp** — 9 deps, 52kB — Settings remote configuration interface for T&P for the devicelock.
+- **csd-base** — 9 deps, 144kB — Cellular Services Daemon Daemon for publishing cellular services over 
+- **conn-dui-settings-cell** — 9 deps, 140kB — Connectivity UI cellular settings This package provides a UI for cellu
+- **aegis-certman-tools** — 9 deps, 116kB — Aegis certificate management command line tools Aegis certificate mana
+- **xserver-xomap** — 8 deps, 52kB — Meta-package for X-related things Meta-package for X-related things.
+- **wl1271-cal** — 8 deps, 56kB — calibration data pusher for wl1271 This application reads the stored c
+- **tone-generator** — 8 deps, 128kB — tonegend tone generator daemon for call progress indication and DTMF
+- **telepathy-gabble-plugin-omb** — 8 deps, 124kB — OMB plugin for telepathy-gabble This package contains a plugin for tel
+- **socialprovider-bin** — 8 deps, 76kB — Wrappers and plugins necessary to run social provider backends
+- **signon-sim-dlc-extension** — 8 deps, 80kB — SIM and DLC (devicelock) extension for signon Extension plugin for the
+- **signon-googleplugin** — 8 deps, 132kB — Google authentication plugin for Single Sign On (SSO) Google authentic
+- **signon-facebookplugin** — 8 deps, 148kB — Facebook authentication plugin for Single Sign On (SSO) Facebook authe
+- **pulseaudio-module-meego-cmtspeech** — 8 deps, 152kB — PulseAudio Meego cmtspeech module Meego cmtspeech module.
+- **ohm-plugin-context** — 8 deps, 56kB — Ohm plugin to import ContextFramework properties to ohm FactStore This
+- **ohm** — 8 deps, 92kB — Open Hardware Manager with Nokia policy add-ons
+- **ngf-tone-manager** — 8 deps, 100kB — Non-graphic feedback tone manager service This package contains the se
+- **mini-rc** — 8 deps, 108kB — Boot mechanism for small systems
+- **meegofeedback-wakeup** — 8 deps, 92kB — Source plugin for meegofeedbackd that plays power on feedback Source p
+- **meegofeedback-vibra** — 8 deps, 76kB — MeegoFeedback daemon's vibra backend meegofeedback-vibra provides a vi
+- **maemo-video-thumbnailer** — 8 deps, 112kB — Video thumbnailer service
+- **libsignon-glib1** — 8 deps, 112kB — Maemo SignOn library (glib) A low-level library for managing account c
+- **librelevance0** — 8 deps, 152kB — Relevance search library Contains the runtime files needed for applica
+- **libquillmetadata1** — 8 deps, 176kB — Qt based library for still image metadata manipulation A Qt based libr
+- **libprofile-qt0** — 8 deps, 96kB — Qt library for profiles.
+- **libgq-gconf0** — 8 deps, 80kB — a Qt wrapper for GConf This library contains the GConfItem class, for 
+- **libaccountsetup0** — 8 deps, 96kB — Accounts setup development library Library for applications which need
+- **gallery-settings** — 8 deps, 144kB — Control panel applet for gallery settings.
+- **fenix-backup** — 8 deps, 92kB — Fenix Backup Component This package contains Fenix Backup Component th
+- **contextd** — 8 deps, 64kB — daemon that implements some context properties ContextKit is a system 
+- **context-keyboard** — 8 deps, 120kB — A libcontextsubscriber plugin providing keyboard-related properties
+- **conn-dui-conndlgs-wlan** — 8 deps, 108kB — WLAN dialogs for Connectivity dialogs daemon This package contains a W
+- **colorpicker0** — 8 deps, 140kB — Color picker widget library
+- **aegis-origin** — 8 deps, 52kB — Aegis origin component Aegis origin processes the embedded signatures 
+- **about-contents-prod** — 8 deps, 44kB — Final product about contents
+- **wappushd** — 7 deps, 120kB — WAP push daemon This package contains daemon for handling WAP push mes
+- **telepathy-sasl-signon** — 7 deps, 112kB — Telepathy SASL channel signond bridge
+- **signon-saslplugin** — 7 deps, 96kB — SASL authentication plugin for Single Sign On SASL authentication plug
+- **maemo-bluez-compat** — 7 deps, 124kB — Maemo compatibility tools for BlueZ This package contais a some progra
+- **libtimed0** — 7 deps, 176kB — timed client library Qt based API for communication with timed
+- **libresourceqt1** — 7 deps, 156kB — libresourceqt library Contains library files for the application that 
+- **libqtsparql-tracker-direct** — 7 deps, 128kB — Tracker direct access driver for QtSparql.
+- **libqtcontacts-webactions** — 7 deps, 128kB — QtContacts plugin providing contact actions for web urls
+- **libqtcontacts-telepathy** — 7 deps, 172kB — QtContact telepathy plugin This plugin permits QtContacts access to te
+- **libqtcontacts-mapactions** — 7 deps, 132kB — QtContacts plugin providing contact actions for addresses
+- **libqtcontacts-emaileditoractions** — 7 deps, 128kB — QtContacts plugin providing contact actions for email
+- **libqt4-meegographicssystemhelper** — 7 deps, 104kB — Qt 4 MeeGo graphics system helper Qt is a cross-platform C++ applicati
+- **libqmlplugin-noa** — 7 deps, 48kB — QML plugin for NokiaAccountService Qt Wrapper library for Single SignO
+- **libnsautils1** — 7 deps, 76kB — NSA utilities library This package contains utilities library for Noki
+- **libmmsnet0** — 7 deps, 72kB — Library for low-level MMS connections Library for low-level MMS connec
+- **libmeegotouchsettings0** — 7 deps, 188kB — MeeGo Touch settings library MeeGo Touch settings framework library
+- **libmeegoreactionmap0** — 7 deps, 144kB — feedback reactionmaps client library Feedback Reactionmaps is a meegof
+- **libgupnp-igd-1.0-3** — 7 deps, 88kB — Internet Gateway Device utility library for GUPnP A library to impleme
+- **libgupnp-av-1.0-1** — 7 deps, 164kB — Audio/Visual utility library for GUPnP An audio/visual utility library
+- **libconic0** — 7 deps, 72kB — Internet Connectivity library Internet Connectivity library (libconic)
+- **libcanberra0** — 7 deps, 172kB — a simple abstract interface for playing event sounds libcanberra defin
+- **libamjpegplugin** — 7 deps, 120kB — Qt image format plugin for libamjpeg1
+- **libaccounts-qt1** — 7 deps, 120kB — Accounts framework Framework to provide accounts
+- **gstreamer0.10-nokia-camera** — 7 deps, 68kB — Package contains camera plugins The gstreamer0.10-nokia-camera package
+- **gstreamer0.10-dsp** — 7 deps, 176kB — GStreamer plug-in for TI's OMAP DSP.
+- **cryptsetup** — 7 deps, 60kB — Cryptsetup binary package.
+- **context-profile** — 7 deps, 120kB — A libcontextsubscriber plugin providing the profile property
+- **context-mce** — 7 deps, 140kB — A libcontextsubscriber plugin providing properties originating from MC
+- **context-bluetooth** — 7 deps, 164kB — A libcontextsubscriber plugin providing Bluetooth properties
+- **aegis-crypto-tools** — 7 deps, 148kB — Aegis security crypto command line tools Aegis security crypto command
+- **xmimd** — 6 deps, 96kB — XIM <-> Meego/Maliit IM bridge Xmimd is a X Input Server server that c
+- **tracker-extractor-userguide** — 6 deps, 56kB — tracker extractor module for userguide content
+- **sysinfod** — 6 deps, 76kB — system information daemon Daemon which provides stable interface for o
+- **sysinfo-dbus** — 6 deps, 80kB — system information daemon D-Bus service Start on demand D-Bus service 
+- **simlock** — 6 deps, 116kB — Simlock main DBus application
+- **simatkmenu** — 6 deps, 44kB — Sim ATK menu application launcher
+- **pulseaudio-module-nokia-eci-parameters** — 6 deps, 112kB — PulseAudio Nokia ECI parameters module Nokia eci-parameters module.
+- **pulseaudio-module-nokia-common** — 6 deps, 60kB — Common libraries for Nokia PulseAudio modules Common libraries used by
+- **pulseaudio-module-meego-mainvolume** — 6 deps, 68kB — PulseAudio Meego mainvolume module Meego mainvolume module.
+- **prolog-extensions** — 6 deps, 32kB — Prolog extensions for the Nokia policy framework A set of prolog exten
+- **libxtst6** — 6 deps, 76kB — X11 Testing -- Record extension library libXtst provides an X Window S
+- **libtracker-client** — 6 deps, 188kB — Tracker client side library to access indexed data.
+- **libtimed-voland0** — 6 deps, 80kB — timed client library for voland Qt based API for communication between
+- **libtelepathy-omb-glib0** — 6 deps, 80kB — OMB telepathy-glib extensions (shared library) This package contains a
+- **libsimatk0** — 6 deps, 104kB — SIM Application Toolkit library
+- **libsasl2-2** — 6 deps, 196kB — Cyrus SASL - authentication abstraction library This is the Cyrus SASL
+- **librestok** — 6 deps, 96kB — support library for resource tokens and policies Contains the necessar
+- **libresource-glib0** — 6 deps, 40kB — Maemo resource management high level C API for clients Resource manage
+- **libqtsparql-tracker** — 6 deps, 104kB — Tracker driver for QtSparql.
+- **libqt4-sql-sqlite** — 6 deps, 128kB — Qt 4 SQLite plugin Qt is a cross-platform C++ application framework
+- **libnice-gstreamer0.10** — 6 deps, 72kB — gstreamer plugins for libnice Libnice implements traversal of network 
+- **libmission-control-plugins0** — 6 deps, 148kB — management daemon for Telepathy (library for plugins) Telepathy Missio
+- **libmeegotouchevents0** — 6 deps, 84kB — MeeGo Touch Events library MeeGo Touch Events library
+- **libgupnp-dlna-1.0-0** — 6 deps, 184kB — DLNA utility library for GUPnP A small utility library that aims to ea
+- **libdevicelock** — 6 deps, 76kB — Forced provisioning for deviceLock
+- **libcryptsetup0** — 6 deps, 132kB — Cryptsetup library package.
+- **hald-addon-bme** — 6 deps, 136kB — hal battery addon for bme Makes battery status information from bme vi
+- **gypsy-daemon** — 6 deps, 108kB — GPS multiplexing location daemon A GPS multiplexing daemon using DBus
+- **gstreamer0.10-motiondetect** — 6 deps, 72kB — Gstreamer motion detection plugin * wraps motion estimate algorithm as
+- **gstreamer0.10-gnonlin** — 6 deps, 132kB — non-linear editing module for GStreamer GStreamer is a streaming media
+- **csd-simpb** — 6 deps, 100kB — SIM phonebook service plugin for cellular services daemon Plugin for a
+- **csd-sim** — 6 deps, 108kB — SIM service plugin for cellular services daemon Plugin for reading acc
+- **csd-info** — 6 deps, 88kB — Phone info service plugin for cellular services daemon Plugin for read
+- **csd-call** — 6 deps, 184kB — CALL service plugin for cellular services daemon Plugin for controllin
+- **context-session** — 6 deps, 108kB — A libcontextsubscriber plugin providing the Session.State property
+- **context-presence** — 6 deps, 108kB — A libcontextsubscriber plugin providing the Presence.State property
+- **context-battery** — 6 deps, 120kB — A libcontextsubscriber plugin providing the battery properties
+- **x509-sigutils** — 5 deps, 52kB — Utility applications for X.509 based signature verification and adding
+- **tracker-utils** — 5 deps, 188kB — Tracker command line applications to lookup data Included utilities fo
+- **simlock-qt** — 5 deps, 68kB — Simlock client
+- **signon-passwordplugin** — 5 deps, 84kB — Plain Password plugin for Single Sign On Password plugin for Single Si
+- **pulseaudio-policy-enforcement** — 5 deps, 192kB — Pulseaudio module for policy enforcement Pulseaudio module for policy 
+- **pulseaudio-module-meego-voice** — 5 deps, 164kB — PulseAudio Meego voice module Meego voice module.
+- **pulseaudio-module-meego-sidetone** — 5 deps, 64kB — PulseAudio Meego sidetone module Meego sidetone module.
+- **pulseaudio-module-meego-record** — 5 deps, 80kB — PulseAudio Meego record module Meego record module.
+- **pulseaudio-module-meego-music** — 5 deps, 80kB — PulseAudio Meego music module Meego music module.
+- **profiled** — 5 deps, 128kB — profile daemon, manages user settings Gets default set of settings fro
+- **meego-gstreamer0.10-interfaces** — 5 deps, 64kB — Gstreamer Interfaces for HW accelerated components used in Meego
+- **libxrandr2** — 5 deps, 92kB — X11 RandR extension library libXrandr provides an X Window System clie
+- **libresource0** — 5 deps, 52kB — Maemo resource management low level C API libraries Resource managemen
+- **libqtsparql-tracker-extensions0** — 5 deps, 80kB — Tracker-specific add-on for QtSparql.
+- **libqt4-core** — 5 deps, 68kB — transitional package for Qt 4 core non-GUI runtime libraries Qt is a c
+- **libprolog0** — 5 deps, 80kB — Prolog convenience library A prolog convenience library that supposedl
+- **libprofile0** — 5 deps, 68kB — client library for communicating with profiled Dynamic library impleme
+- **libmemnotifyqt1** — 5 deps, 112kB — Memory Notification library Qt-style
+- **libmaliit1** — 5 deps, 116kB — Maliit library Maliit application interface
+- **libiodata0** — 5 deps, 188kB — library for input/ouput data This package provides a library for writi
+- **libicd2** — 5 deps, 48kB — Support libraries for Internet Connectivity daemon and its plugins Thi
+- **libicd-network-eap** — 5 deps, 64kB — ICd2 plugin for EAP authentication The EAP plugin for ICd2 that provid
+- **libdbus-qeventloop1** — 5 deps, 64kB — libdbus-qeventloop library Contains library files for the application 
+- **libcsnet0** — 5 deps, 200kB — Cellular network library runtime This library is for handling the ISI 
+- **libcallui0** — 5 deps, 64kB — Client library for Maemo call application's service API This package c
+- **libbb5-0** — 5 deps, 128kB — function interface to OMAP security Provides function call interface t
+- **libaccounts-loginstorage** — 5 deps, 132kB — Shared storage for accounts and browser for login information Library 
+- **fiasco-flasher** — 5 deps, 176kB — Command line utility for flashing FIASCO images or plain binaries Both
+- **csd-gprs** — 5 deps, 160kB — GPRS service plugin for cellular services daemon Plugin for controllin
+- **clipboard** — 5 deps, 28kB — Clipboard implementation for Harmattan This package supports Copy-Past
+- **apt-transport-https** — 5 deps, 140kB — APT https transport This package contains a APT https transport
+- **applauncherd-invoker** — 5 deps, 64kB — Invoker part of applauncherd Invoker part of applauncherd.

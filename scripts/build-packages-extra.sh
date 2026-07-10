@@ -31,7 +31,7 @@ mkshim() {
       echo "Maintainer: meego-rebuild <root@localhost>"; echo "Provides: $1"
       [ -n "${4:-}" ] && echo "Depends: $4"
       echo "Section: misc"; echo "Priority: optional"
-      echo "Description: Shim for legacy MeeGo dep ($1) — Mesa/systemd-backed, not PowerVR"
+      echo "Description: ${5:-Shim for legacy MeeGo dep ($1) — Mesa/systemd-backed, not PowerVR}"
     } > "$d/DEBIAN/control"
     dpkg-deb --build --root-owner-group "$d" "$OUT/$1_$(echo "$3" | tr ':' '_')_$2.deb" >/dev/null
     echo "  shim  $1 ($3)"
@@ -45,10 +45,42 @@ mkshim opengles-sgx-img-common armhf "2:1.4.288+0m8+shim1"
 mkshim system-services         all   "1.0+0m8"
 mkshim kernel                  all   "6.1.170+0m8"
 mkshim tzdata-calendar         all   "2012b.meego1+0m8" "tzdata"
+# aegis EXCLUDED — inert same-version shims replace the real aegis-install (its
+# preinst dpkg-diverts /usr/bin/dpkg -> would wreck the build) and aegis-enabler
+# (validator-init; Pre-Dep of libaegis-crypto1, itself needed by applauncherd-
+# invoker, so it must be shimmed not dropped). No maintainer scripts -> inert.
+mkshim aegis-install           armhf "1.3.23+0m8" "" "Inert shim — aegis excluded (no dpkg-divert)"
+mkshim aegis-enabler           armhf "0.0.32+0m8" "" "Inert shim — aegis excluded (no validator-init)"
+
+# applauncherd metapackage ships ONLY directories, so dpkg "disappears" it under
+# force-overwrite (all its dirs owned by other packages). Harmless until an app
+# that Depends: applauncherd (camera-ui, music-suite, calc, accounts-ui -> the
+# whole contacts cascade) is configured in a LATER apt action and fails. This
+# replacement carries a marker file so it can never disappear; same version +
+# same real dep on applauncherd-invoker.
+mkapplauncherd() {
+    local d="$TMP/applauncherd"; mkdir -p "$d/DEBIAN" "$d/usr/share/applauncherd-meta"
+    echo "Keeps the applauncherd metapackage from being disappeared by dpkg force-overwrite (upstream ships only directories)." \
+        > "$d/usr/share/applauncherd-meta/keep"
+    { echo "Package: applauncherd"; echo "Version: 3.0.3+0m8"; echo "Architecture: armhf"
+      echo "Maintainer: meego-rebuild <root@localhost>"; echo "Installed-Size: 48"
+      echo "Depends: applauncherd-invoker (= 3.0.3+0m8)"
+      echo "Section: admin"; echo "Priority: important"
+      echo "Description: Meta package for applauncherd and invoker"
+      echo " meego-rebuild: carries a marker file so force-overwrite does not disappear it."
+    } > "$d/DEBIAN/control"
+    dpkg-deb --build --root-owner-group "$d" "$OUT/applauncherd_3.0.3+0m8_armhf.deb" >/dev/null
+    echo "  meta  applauncherd (marker file, non-disappearing)"
+}
+mkapplauncherd
 
 # --- 2. dependency-stripped repacks (per repack-deps.json) ------------------
+# devicelock (drop aegis+tracker+commhistory), ohm-plugins-misc (drop telepathy/
+# osso-mission-control), sysinfod (drop libbb5/aegis), timed (drop libcellular-qt1
+# -> whole csd telephony stack). See repack-deps.json.
 if [ -f "$REPACK" ] && [ -d "$DFLDIR" ]; then
-    for p in applauncherd-launcher duicontrolpanel libtracker-sparql; do
+    for p in applauncherd-launcher duicontrolpanel libtracker-sparql \
+             devicelock ohm-plugins-misc sysinfod timed; do
         src="$(ls "$DFLDIR/${p}_"*.deb 2>/dev/null | head -1 || true)"
         [ -n "$src" ] || { echo "  WARN: $p not found in $DFLDIR, skipping"; continue; }
         python3 "$REPACK" -i "$src" -o "$TMP/repacked" -c "$HERE/repack-deps.json" >/dev/null
