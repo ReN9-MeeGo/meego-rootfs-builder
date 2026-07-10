@@ -1,0 +1,30 @@
+{
+  "applauncherd-launcher": {
+    "remove": [
+      "liblocationextras",
+      "liblocationpicker",
+      "libmessagingif0",
+      "libsignon-qt0",
+      "libsignon-ui0",
+      "libcontactswidgets0",
+      "libaegis-crypto1",
+      "libcreds2",
+      "libsaveas",
+      "libiphb0",
+      "sensord",
+      "libmeegocontrol0",
+      "libduicontrolpanel",
+      "libdatepicker2"
+    ]
+  },
+  "duicontrolpanel": {
+    "remove": [
+      "clean-device"
+    ]
+  },
+  "libtracker-sparql": {
+    "remove": [
+      "tracker"
+    ]
+  }
+}

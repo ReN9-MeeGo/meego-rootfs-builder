@@ -28,3 +28,6 @@ __pycache__/
 # Note: packages-extra/*.deb are small generated build inputs (shims + repacks);
 # reproducible via scripts/build-packages-extra.sh — committed so the recipe
 # builds without regenerating.
+
+# debos temp work dirs (root-owned leftovers from --disable-fakemachine)
+.debos-*/
