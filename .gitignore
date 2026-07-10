@@ -1,0 +1,30 @@
+# Build outputs / large artifacts
+/output/
+/build-qemu-work/
+*.tar.gz
+*.tar.zst
+*.img
+*.ext4
+
+# Build inputs fetched/produced out-of-band (not source)
+/input/
+/debian/
+/glibc/
+/busybox
+/n9mirror*/
+
+# Build + test logs
+*.log
+
+# Python
+__pycache__/
+*.pyc
+
+# Editor / misc
+*.swp
+# Exported conversation dumps
+20??-*-local-command-*.txt
+
+# Note: packages-extra/*.deb are small generated build inputs (shims + repacks);
+# reproducible via scripts/build-packages-extra.sh — committed so the recipe
+# builds without regenerating.

@@ -1,0 +1,201 @@
+{{- $architecture := or .architecture "armhf" }}
+{{- $suite := or .suite "bookworm" }}
+{{- $mirror := or .mirror "http://deb.debian.org/debian" }}
+{{ $image := or .image (printf "debian-meego-%s-%s.tar.gz" $suite $architecture) }}
+
+architecture: {{ $architecture }}
+
+actions:
+  - action: debootstrap
+    suite: {{ $suite }}
+    components:
+      - main
+      - contrib
+      - non-free
+    mirror: {{ $mirror }}
+    variant: minbase
+
+  - action: apt
+    packages:
+      - apt-utils
+      - dpkg-dev
+
+  # The 2011-era MeeGo packages and modern Debian frequently ship the same files
+  # (e.g. old monolithic libthai vs Debian's split libthai0/libthai-data both own
+  # /usr/share/libthai/thbrk.tri). Allow dpkg to overwrite across packages so
+  # these file collisions don't abort the build.
+  - action: run
+    chroot: true
+    command: mkdir -p /etc/dpkg/dpkg.cfg.d && printf 'force-overwrite\n' > /etc/dpkg/dpkg.cfg.d/01-force-overwrite
+
+  # Make the rootfs actually bootable under mainline qemu-system-arm -M virt:
+  # init system (minbase has none), initramfs tooling and basic networking.
+  # Installed from the Debian mirror before the MeeGo repo is added, so baseline
+  # bootability does not depend on the MeeGo packages. The kernel is installed
+  # separately below, AFTER the initramfs is trimmed to MODULES=list.
+  - action: apt
+    packages:
+      - systemd-sysv
+      - udev
+      - dbus
+      - initramfs-tools
+      - ifupdown
+      - isc-dhcp-client
+      - iproute2
+
+  # Trim the initramfs to the qemu-virt root path (virtio + ext4) BEFORE the
+  # kernel is installed, so the postinst update-initramfs is fast (~seconds vs
+  # ~11 min of emulated MODULES=most).
+  - action: run
+    chroot: true
+    script: scripts/setup-initramfs.sh
+
+  - action: apt
+    packages:
+      - linux-image-armmp
+
+  # Create directory for local packages
+  - action: run
+    chroot: true
+    command: mkdir -p /opt/meego-packages
+
+  # Copy local deb packages into the rootfs
+  - action: overlay
+    source: ../DFL61_HARMATTAN_40.2012.21-3_PR_LEGACY_001-OEM1-958_ARM_debs
+    destination: /opt/meego-packages
+
+  # Extra local packages (dummy shims) that satisfy legacy MeeGo deps which
+  # don't exist / conflict on Debian, so we don't drag in device-only packages:
+  #   tzdata-calendar        (libkcalcoren, pulled by notes/clock)
+  #   libgles2/1-sgx-img     (Qt4 MeeGo graphics system GLES) -> backed by Mesa
+  #   opengles-sgx-img-common (epoch 2: overrides the real PowerVR one, which
+  #                            ships useless libEGL_r125.so etc. for our qemu)
+  #   system-services, kernel (maemo meta/virtual)
+  # Runtime GL/EGL/GLES comes from Mesa via VirGL, not PowerVR. Also holds
+  # deb_repack.py-stripped copies (SAME filename, so they overwrite the DFL
+  # originals here) of packages whose deps are unsatisfiable on Debian:
+  #   applauncherd-launcher  - drop the device-service booster deps
+  #                            (libmessagingif0 -> libtracker-sparql -> maemo tracker)
+  #   duicontrolpanel        - drop clean-device -> package-manager -> old libapt
+  # See repack-deps.json. Merged over the DFL debs before dpkg-scanpackages.
+  - action: overlay
+    source: packages-extra
+    destination: /opt/meego-packages
+
+  # Create a local repository from the copied packages
+  - action: run
+    chroot: true
+    command: cd /opt/meego-packages && dpkg-scanpackages . /dev/null > Packages
+
+  - action: run
+    chroot: true
+    command: mkdir -p /etc/apt/trusted.d
+
+  - action: overlay
+    source: maemointernal-keyring.gpg
+    destination: /etc/apt/trusted.d/maemointernal-keyring.gpg
+
+  - action: overlay
+    source: meego.gpg
+    destination: /etc/apt/trusted.d/meego.gpg
+
+  # Add local repository to sources.list
+  - action: run
+    chroot: true
+    command: echo "deb [trusted=yes] file:///opt/meego-packages ./" >> /etc/apt/sources.list
+
+  - action: run
+    chroot: true
+    script: scripts/setup-user.sh
+
+  # Hack: remove old libpng12-0 from Conflicts list of usr-is-merged
+  - action: run
+    chroot: true
+    command: sed -i -e 's/libpng12-0 (<< 1.2.54-6~), //g' /var/lib/dpkg/status
+
+  - action: run
+    chroot: true
+    command: mkdir -p /var/lib/csd-call /var/lib/csd-csnet /var/spool/sms/incoming /var/spool/sms/outgoing
+
+  - action: run
+    chroot: true
+    command: ln -sf true /usr/bin/aegisfs && ln -sf arm-linux-gnueabihf/ld-linux-armhf.so.3 /usr/lib/ld-linux.so.3 && ln -sf libEGL.so.1 /usr/lib/arm-linux-gnueabihf/libEGL.so && ln -sf libGLESv2.so.2 /usr/lib/arm-linux-gnueabihf/libGLESv2.so
+
+  # The blanco theme content (index.theme, meegotouch/duihome, app icons) lives
+  # in meegotouchtheme-nokia + -icons, which meegotouchhome-nokia's deps don't
+  # pull. Without them the home screen is unstyled (black bg, red placeholder
+  # icons). meegotouchtheme-nokia's postinst writes a gconf default into maemo's
+  # /etc/osso-af-init/gconf-dir and chowns the themedaemon cache — pre-create
+  # both so the postinst doesn't abort the build.
+  - action: run
+    chroot: true
+    command: mkdir -p /etc/osso-af-init/gconf-dir /var/cache/meegotouch/themedaemon
+
+  - action: apt
+    packages:
+      - libegl1
+      - libegl-mesa0
+      - libgl1-mesa-dri
+      - libgles2
+      - meegotouchhome-nokia
+      - meegotouchtheme-nokia
+      - meegotouchtheme-nokia-icons
+
+  # Real MeeGo apps for testing (self-contained, no dead web services), plus
+  # applauncherd so the launcher icons (Exec=/usr/bin/invoker ...) actually work.
+  # Real MeeGo apps for testing (self-contained, no dead web services), plus
+  # applauncherd so the launcher icons (Exec=/usr/bin/invoker ...) actually work.
+  # gallery is omitted: it hard-depends on the maemo tracker (0.10.37), which
+  # conflicts with Debian's tracker 3.4.2. notes/clock work via the
+  # tzdata-calendar shim (see packages-extra).
+  - action: apt
+    packages:
+      - applauncherd
+      - notes
+      - calc
+      - clock
+      - duicontrolpanel
+      - duicontrolpanel-aboutapplet
+      - duicontrolpanel-displayapplet
+
+  # X11 stack for UI testing on the qemu virt display (virtio-gpu / modesetting).
+  # Software GL (llvmpipe) via libgl1-mesa-dri already installed above.
+  - action: apt
+    packages:
+      - xserver-xorg
+      - xserver-xorg-core
+      - xserver-xorg-legacy
+      - xserver-xorg-input-libinput
+      - xserver-xorg-video-fbdev
+      - xinit
+      - x11-xserver-utils
+      - x11-utils
+      - xterm
+      - matchbox-window-manager
+      - mesa-utils
+      - procps
+
+  # MeeGo session launcher (dbus/gconf/mthemedaemon/mcompositor/meegotouchhome),
+  # invoked from root's .xinitrc by setup-x11.sh.
+  - action: overlay
+    source: scripts/meego-session
+    destination: /usr/bin/meego-session
+
+  - action: run
+    chroot: true
+    command: chmod +x /usr/bin/meego-session
+
+  # Root password, serial-console getty and networking so the image is
+  # loginable on the qemu virt UART. Runs after systemd is installed.
+  - action: run
+    chroot: true
+    script: scripts/setup-boot.sh
+
+  # Autostart an X session on tty1 (virtio-gpu) for UI smoke tests.
+  - action: run
+    chroot: true
+    script: scripts/setup-x11.sh
+
+  - action: pack
+    file: {{ $image }}
+    compression: gz
