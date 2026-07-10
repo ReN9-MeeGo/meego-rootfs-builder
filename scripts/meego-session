@@ -1,0 +1,94 @@
+#!/bin/sh
+#
+# MeeGo/Harmattan home-screen session for testing under qemu virt.
+# Modeled on the device upstart jobs (etc/init/xsession/*) — order:
+#   dbus -> mthemedaemon -> applauncherd -> mcompositor -> meegotouchhome
+# adapted for this rootfs (system D-Bus from systemd; run as root).
+#
+# Graphics profile (default = device GL profile; works on VirGL host GL):
+#   mthemedaemon   QT_GRAPHICSSYSTEM=native
+#   mcompositor    -nohung                          (GL compositing)
+#   meegotouchhome -remote-theme -graphicssystem meego
+# Set MEEGO_SOFTWARE=1 for the software/raster fallback (llvmpipe, no GL):
+#   raster / mcompositor -software / meegotouchhome -software -o
+#
+# Usage: meego-session [start|stop]   (default: start). Logs: /tmp/<name>.log
+
+export DISPLAY="${DISPLAY:-:0}"
+export QT_IM_MODULE=MInputContext
+export HOME="${HOME:-/root}"
+
+ORIENTATION="${ORIENTATION:-Default}"   # Default = landscape; DefaultPortrait = portrait
+
+if [ -n "${MEEGO_SOFTWARE:-}" ]; then
+    export QT_GRAPHICSSYSTEM=raster;  COMP_ARGS="-software";  HOME_ARGS="-software -o"
+else
+    export QT_GRAPHICSSYSTEM=native;  COMP_ARGS="-nohung";    HOME_ARGS="-remote-theme -graphicssystem meego"
+fi
+
+log() { echo "meego-session: $*"; }
+
+start_bg() {   # start_bg <name> <pidfile> <cmd...>
+    name="$1"; pidfile="$2"; shift 2
+    if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null; then
+        log "$name already running"; return
+    fi
+    "$@" > "/tmp/$name.log" 2>&1 &
+    echo $! > "$pidfile"
+    log "started $name (pid $!)"
+}
+
+case "${1:-start}" in
+  start)
+    # Session bus (system bus comes from systemd).
+    if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
+        eval "$(dbus-launch --sh-syntax)"
+        export DBUS_SESSION_BUS_ADDRESS
+        log "session bus: $DBUS_SESSION_BUS_ADDRESS"
+    fi
+
+    # gconf: theme + orientation/target name that libmeegotouch reads at startup.
+    gconftool-2 --type=string -s /meegotouch/theme/name blanco 2>/dev/null \
+        && log "set /meegotouch/theme/name=blanco" || log "theme gconftool failed (continuing)"
+    gconftool-2 --type=string -s /meegotouch/target/name "$ORIENTATION" 2>/dev/null \
+        && log "set /meegotouch/target/name=$ORIENTATION" || log "gconftool failed (continuing)"
+
+    # Theme daemon must be up before home/compositor draw themed widgets.
+    start_bg mthemedaemon /tmp/mthemedaemon.pid /usr/bin/mthemedaemon
+    sleep 3
+
+    # applauncherd: launches .desktop apps via `invoker` (the launcher icons
+    # Exec /usr/bin/invoker --type=m ...). Non-fatal if it fails — apps can
+    # still be started directly (/usr/bin/<app> -graphicssystem meego).
+    if [ -x /usr/bin/applauncherd ]; then
+        start_bg applauncherd /tmp/applauncherd.pid /usr/bin/applauncherd
+        sleep 2
+    fi
+
+    # Compositing window manager. Must be the only WM.
+    start_bg mcompositor /tmp/mcompositor.pid /usr/bin/mcompositor $COMP_ARGS
+    sleep 3
+
+    # The home screen itself. Exec'd in the foreground when invoked as the X
+    # session (from .xinitrc) so it becomes the session leader and X stays up
+    # until it exits. MEEGO_SESSION_BG=1 backgrounds it (serial live-test).
+    if [ -n "${MEEGO_SESSION_BG:-}" ]; then
+        start_bg meegotouchhome /tmp/meegotouchhome.pid /usr/bin/meegotouchhome $HOME_ARGS
+        log "launch sequence issued (background); see /tmp/*.log"
+    else
+        log "exec meegotouchhome $HOME_ARGS (foreground)"
+        exec /usr/bin/meegotouchhome $HOME_ARGS
+    fi
+    ;;
+
+  stop)
+    for n in meegotouchhome mcompositor applauncherd mthemedaemon; do
+        p="/tmp/$n.pid"
+        [ -f "$p" ] && kill -9 "$(cat "$p")" 2>/dev/null && log "stopped $n"
+        rm -f "$p"
+    done
+    ;;
+
+  *)
+    echo "Usage: $0 [start|stop]"; exit 2 ;;
+esac
