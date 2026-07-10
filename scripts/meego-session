@@ -52,6 +52,10 @@ case "${1:-start}" in
         && log "set /meegotouch/theme/name=blanco" || log "theme gconftool failed (continuing)"
     gconftool-2 --type=string -s /meegotouch/target/name "$ORIENTATION" 2>/dev/null \
         && log "set /meegotouch/target/name=$ORIENTATION" || log "gconftool failed (continuing)"
+    # Language for MLocale: loads the <catalog>_en_US.qm translations (from
+    # l10n-pack-en-us) instead of the "!! ... !!"-marked engineering-english.
+    gconftool-2 --type=string -s /meegotouch/i18n/language "${MEEGO_LANG:-en_US}" 2>/dev/null \
+        && log "set /meegotouch/i18n/language=${MEEGO_LANG:-en_US}" || log "language gconftool failed (continuing)"
 
     # Theme daemon must be up before home/compositor draw themed widgets.
     start_bg mthemedaemon /tmp/mthemedaemon.pid /usr/bin/mthemedaemon

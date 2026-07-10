@@ -157,6 +157,14 @@ actions:
       - duicontrolpanel
       - duicontrolpanel-aboutapplet
       - duicontrolpanel-displayapplet
+      # Real en_US translations. Without a language pack the apps fall back to
+      # the "-l10n-engineering-english" source strings, which libmeegotouch
+      # renders wrapped in "!! ... !!" untranslated markers. Pair with
+      # /meegotouch/i18n/language=en_US (set in meego-session). l10n-app-common
+      # ships common_en_US.qm with the shared qtn_comm_* strings (e.g. the app
+      # names qtn_comm_appname_note/_cloc used by the launcher tiles).
+      - l10n-pack-en-us
+      - l10n-app-common
 
   # X11 stack for UI testing on the qemu virt display (virtio-gpu / modesetting).
   # Software GL (llvmpipe) via libgl1-mesa-dri already installed above.
