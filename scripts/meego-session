@@ -18,7 +18,7 @@ export DISPLAY="${DISPLAY:-:0}"
 export QT_IM_MODULE=MInputContext
 export HOME="${HOME:-/root}"
 
-ORIENTATION="${ORIENTATION:-Default}"   # Default = landscape; DefaultPortrait = portrait
+ORIENTATION="${ORIENTATION:-DefaultPortrait}"   # DefaultPortrait = portrait (N9); Default = landscape
 
 if [ -n "${MEEGO_SOFTWARE:-}" ]; then
     export QT_GRAPHICSSYSTEM=raster;  COMP_ARGS="-software";  HOME_ARGS="-software -o"

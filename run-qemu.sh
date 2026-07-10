@@ -82,6 +82,12 @@ args=(
     -netdev user,id=net0 -device virtio-net-device,netdev=net0
 )
 
+# Display resolution advertised to the guest (virtio-gpu EDID preferred mode).
+# Default mimics the Nokia N9 in portrait (854x480 panel -> 480x854 portrait UI)
+# so we can work on Harmattan scaling/rotation. Override with XRES=1280 YRES=800
+# for the old desktop-sized default, or set your own.
+XRES="${XRES:-480}"; YRES="${YRES:-854}"
+
 # GPU: default to VirGL (virtio-gpu-gl + host virglrenderer) so the guest gets
 # real host-accelerated GL/GLES via EGL — this lets MeeGo run its GL path
 # (mcompositor GL compositing, -graphicssystem meego) instead of llvmpipe.
@@ -91,6 +97,7 @@ if [ -n "${SOFTGPU:-}" ]; then
 else
     GPU_DEV="virtio-gpu-gl-pci"; GUI_DISPLAY="${DISPLAY_BACKEND:-gtk,gl=on}"; HL_DISPLAY="egl-headless"
 fi
+GPU_DEV="$GPU_DEV,xres=$XRES,yres=$YRES"
 
 if [ -n "${GUI:-}" ]; then
     # Interactive graphical session on the virtio-gpu display; kernel/systemd
