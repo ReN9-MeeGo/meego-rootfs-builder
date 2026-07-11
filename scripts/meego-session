@@ -21,9 +21,9 @@ export HOME="${HOME:-/root}"
 ORIENTATION="${ORIENTATION:-DefaultPortrait}"   # DefaultPortrait = portrait (N9); Default = landscape
 
 if [ -n "${MEEGO_SOFTWARE:-}" ]; then
-    export QT_GRAPHICSSYSTEM=raster;  COMP_ARGS="-software";  HOME_ARGS="-software -o"
+    export QT_GRAPHICSSYSTEM=raster;  COMP_ARGS="-software";  HOME_ARGS="-software -o";  SYSUID_ARGS="-software"
 else
-    export QT_GRAPHICSSYSTEM=native;  COMP_ARGS="-nohung";    HOME_ARGS="-remote-theme -graphicssystem meego"
+    export QT_GRAPHICSSYSTEM=native;  COMP_ARGS="-nohung";    HOME_ARGS="-remote-theme -graphicssystem meego";  SYSUID_ARGS="-graphicssystem meego"
 fi
 
 log() { echo "meego-session: $*"; }
@@ -73,6 +73,17 @@ case "${1:-start}" in
     start_bg mcompositor /tmp/mcompositor.pid /usr/bin/mcompositor $COMP_ARGS
     sleep 3
 
+    # System UI: the status bar (battery/signal/clock indicators), lock screen
+    # and system dialogs. Provides com.meego.core.MStatusBar, which mcompositor
+    # queries (without it mcompositor logs "MStatusBar ... not provided"). Device
+    # xsession order is mcompositor -> sysuid -> ... -> mthome. Non-fatal: the
+    # bar chrome renders, but live indicator data needs mce/bme/csd which are not
+    # run under qemu, so battery/signal show placeholder/empty.
+    if [ -x /usr/bin/sysuid ]; then
+        start_bg sysuid /tmp/sysuid.pid /usr/bin/sysuid $SYSUID_ARGS
+        sleep 2
+    fi
+
     # The home screen itself. Exec'd in the foreground when invoked as the X
     # session (from .xinitrc) so it becomes the session leader and X stays up
     # until it exits. MEEGO_SESSION_BG=1 backgrounds it (serial live-test).
@@ -86,7 +97,7 @@ case "${1:-start}" in
     ;;
 
   stop)
-    for n in meegotouchhome mcompositor applauncherd mthemedaemon; do
+    for n in meegotouchhome sysuid mcompositor applauncherd mthemedaemon; do
         p="/tmp/$n.pid"
         [ -f "$p" ] && kill -9 "$(cat "$p")" 2>/dev/null && log "stopped $n"
         rm -f "$p"
