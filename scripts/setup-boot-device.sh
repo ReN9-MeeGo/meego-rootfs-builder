@@ -35,4 +35,10 @@ PermitRootLogin yes
 PasswordAuthentication yes
 EOF
 
+# Droidian's initramfs remounts the rootfs read-only unless this marker exists
+# at its root (scripts/halium, "image developer mode"). Droidian ships it as the
+# droidian-quirks-writable-image package; we just create it.
+echo "I: mark rootfs writable for the Halium initramfs"
+touch /.writable_image
+
 echo "I: device reachable at 10.15.19.82 once usb-tethering.service is up"
