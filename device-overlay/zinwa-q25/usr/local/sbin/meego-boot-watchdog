@@ -1,0 +1,45 @@
+#!/bin/sh
+#
+# Safety net for MeeGo test boots on a Halium device: if nothing cancels us
+# within DELAY seconds, put Droidian's boot image back and reboot. Without this
+# a boot that fails to bring up USB networking can only be recovered over the
+# MediaTek BROM, which needs someone holding the phone.
+#
+# Cancel with:  touch /run/meego-keep-boot   (or: systemctl stop meego-boot-watchdog)
+
+LOG=/var/log/meego-boot-watchdog.log
+IMG=/var/lib/meego-recovery/droidian-boot.img
+DEV=/dev/disk/by-partlabel/boot_a
+CANCEL=/run/meego-keep-boot
+DELAY=240
+
+log() { echo "$(date -Is) $*" >> "$LOG"; }
+
+log "armed, restoring in ${DELAY}s unless $CANCEL appears"
+
+i=0
+while [ "$i" -lt "$DELAY" ]; do
+    if [ -e "$CANCEL" ]; then
+        log "cancelled, leaving boot_a alone"
+        exit 0
+    fi
+    sleep 5
+    i=$((i + 5))
+done
+
+if [ -e "$CANCEL" ]; then
+    log "cancelled, leaving boot_a alone"
+    exit 0
+fi
+
+if [ ! -f "$IMG" ] || [ ! -e "$DEV" ]; then
+    log "ABORT: missing $IMG or $DEV -- cannot self-recover"
+    exit 1
+fi
+
+log "not cancelled: writing $IMG to $DEV"
+dd if="$IMG" of="$DEV" bs=4M conv=fsync >> "$LOG" 2>&1
+sync
+log "rebooting into Droidian"
+sync
+systemctl reboot -f || reboot -f

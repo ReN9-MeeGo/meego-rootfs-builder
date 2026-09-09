@@ -1,0 +1,13 @@
+[Unit]
+Description=Restore Droidian boot unless cancelled (MeeGo bring-up safety net)
+Documentation=file:/usr/local/sbin/meego-boot-watchdog
+DefaultDependencies=no
+Requires=local-fs.target
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/meego-boot-watchdog
+
+[Install]
+WantedBy=basic.target

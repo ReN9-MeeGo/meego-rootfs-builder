@@ -1,0 +1,49 @@
+#!/bin/sh
+#
+# Force the MUSB controller into a peripheral connection.
+#
+# On Droidian the Android container's charger HAL classifies the cable, so
+# BC1.2 detection reports a USB type and MUSB pulls up. With no container the
+# type stays "none" and MUSB refuses to connect even though VBUS is present:
+#   [MUSB]do_connection_work: do nothing, usb_on:0, power:0
+# musb_force_on bypasses that check; the gadget is then re-bound so the pullup
+# is retried with the new setting.
+
+LOG=/var/log/meego-usb-force.log
+ROLE=/sys/class/usb_role/mt_usb-role-switch/role
+FORCE=/sys/module/musb_hdrc/parameters/musb_force_on
+G=/sys/kernel/config/usb_gadget/g1
+
+log() { echo "$(date -Is) $*" >> "$LOG"; }
+
+log "before: role=$(cat $ROLE 2>&1) force=$(cat $FORCE 2>&1) udc_bound=$(cat $G/UDC 2>&1)"
+log "udc list: [$(ls /sys/class/udc 2>&1 | tr '\n' ' ')]"
+log "charger: $(cat /sys/class/power_supply/*/type 2>/dev/null | tr '\n' ' ')"
+
+if [ -w "$FORCE" ]; then
+    echo 1 > "$FORCE" && log "set musb_force_on=1"
+fi
+if [ -w "$ROLE" ]; then
+    echo device > "$ROLE" && log "set role=device"
+fi
+
+# Re-bind the gadget so the pullup is retried with the above in effect.
+if [ -e "$G/UDC" ]; then
+    UDC=$(ls /sys/class/udc 2>/dev/null | grep -v dummy | head -1)
+    if [ -n "$UDC" ]; then
+        echo "" > "$G/UDC" 2>/dev/null
+        sleep 1
+        if echo "$UDC" > "$G/UDC" 2>/dev/null; then
+            log "re-bound gadget to $UDC"
+        else
+            log "re-bind to $UDC FAILED"
+        fi
+    else
+        log "no non-dummy UDC to bind"
+    fi
+fi
+
+sleep 3
+log "after: role=$(cat $ROLE 2>&1) force=$(cat $FORCE 2>&1) udc_bound=$(cat $G/UDC 2>&1)"
+log "net ifaces: [$(ls /sys/class/net 2>&1 | tr '\n' ' ')]"
+log "usb0 state: $(cat /sys/class/net/usb0/operstate 2>&1)"

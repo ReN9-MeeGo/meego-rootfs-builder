@@ -1,0 +1,13 @@
+[Unit]
+Description=Force MUSB peripheral connection (no Android charger HAL)
+Documentation=file:/usr/local/sbin/meego-usb-force
+After=usb-tethering.service
+Wants=usb-tethering.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/meego-usb-force
+
+[Install]
+WantedBy=multi-user.target
