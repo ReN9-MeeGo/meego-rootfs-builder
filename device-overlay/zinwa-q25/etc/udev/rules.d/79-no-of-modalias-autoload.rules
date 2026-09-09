@@ -1,0 +1,14 @@
+# Keep udev from autoloading the vendor modules out of sequence.
+#
+# /etc/modules-load.d/gki-dlkm.conf loads 161 vendor modules in the exact order
+# the vendor's own modules.load uses, and that order matters: mtk_gpufreq_mt6789
+# stays -EPROBE_DEFER until nvmem-mt635x-efuse gives it a segment id, and a
+# half-initialised GPU rail resets the board with no kernel trace.
+#
+# udev's 80-drivers.rules runs `kmod load` for any MODALIAS, and the vendor
+# modules.alias carries 250 "of:" (device-tree) aliases, so coldplug races the
+# ordered list. Blanking MODALIAS for of: devices only suppresses the
+# platform/device-tree ones -- USB, PCI and everything else still autoload.
+ACTION!="add", GOTO="no_of_autoload_end"
+ENV{MODALIAS}=="of:*", ENV{MODALIAS}=""
+LABEL="no_of_autoload_end"
