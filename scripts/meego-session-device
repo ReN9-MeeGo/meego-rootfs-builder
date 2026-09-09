@@ -1,0 +1,46 @@
+#!/bin/sh
+#
+# Run meego-session inside the bubblewrap container on a real device
+# (Zinwa Q25 / Droidian). See notes/device-chroot-setup.md.
+#
+# Differences from the qemu path:
+#   - software rendering: the mediatek modesetting display has no DRI2
+#     (Xorg falls back to DRISWRAST), so the device-GL profile cannot be used
+#   - 720x720 square panel, so the landscape "Default" target
+#   - the container inherits Droidian's wayland/gnome env, which breaks Qt4
+#   - no systemd inside the container, so the system bus is started here
+#   - libstrncmphook makes MeeGo's hardcoded touchscreen-name check match
+#
+# Usage: meego-session-device [start|stop]
+
+# Droidian leaks these in through bwrap; Qt4 must not see them.
+unset EGL_PLATFORM QT_QPA_PLATFORM QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE
+unset QT_WAYLAND_DISABLE_WINDOWDECORATION
+
+# Critical: Droidian's session bus address (/run/user/32011/bus) is inherited but
+# that socket does not exist inside the container. meego-session only runs
+# dbus-launch when this is empty, so leaving it set silently kills the session.
+unset DBUS_SESSION_BUS_ADDRESS DBUS_SYSTEM_BUS_ADDRESS DBUS_STARTER_ADDRESS DBUS_STARTER_BUS_TYPE
+
+# Both point at paths that do not exist inside the container. dbus refuses to
+# start on a bad XDG_RUNTIME_DIR, which takes the whole session down.
+export HOME=/home/user
+export XDG_RUNTIME_DIR=/tmp/xdg
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+
+export DISPLAY="${DISPLAY:-:0}"
+export MEEGO_SOFTWARE=1
+export ORIENTATION="${ORIENTATION:-Default}"
+export TOUCHSCREEN_DEVICE_NAME="${TOUCHSCREEN_DEVICE_NAME:-s2716b_ts}"
+
+[ -f /usr/lib/libstrncmphook.so ] && export LD_PRELOAD=/usr/lib/libstrncmphook.so
+
+# No systemd in the container, so nothing else provides the system bus.
+if [ "${1:-start}" = "start" ]; then
+    mkdir -p /var/run/dbus /var/lib/dbus
+    [ -s /var/lib/dbus/machine-id ] || dbus-uuidgen > /var/lib/dbus/machine-id 2>/dev/null
+    pgrep -f "dbus-daemon --system" >/dev/null 2>&1 || \
+        dbus-daemon --system --fork > /tmp/dbus-system.log 2>&1
+fi
+
+exec /usr/bin/meego-session "${1:-start}"

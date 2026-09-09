@@ -24,10 +24,16 @@ __pycache__/
 *.swp
 # Exported conversation dumps
 20??-*-local-command-*.txt
+session-ses_*.md
 
 # Note: packages-extra/*.deb are small generated build inputs (shims + repacks);
 # reproducible via scripts/build-packages-extra.sh — committed so the recipe
-# builds without regenerating.
+# builds without regenerating. Same for packages-droidian/*.deb (the `device`
+# flavor's Halium bring-up layer), refetched by scripts/fetch-droidian-debs.sh.
 
 # debos temp work dirs (root-owned leftovers from --disable-fakemachine)
 .debos-*/
+
+# Reflink copy of the DFL61 debs, staged inside the tree for the fakemachine
+# build backend (it only forwards the recipe directory into the build VM).
+/dfl-debs/

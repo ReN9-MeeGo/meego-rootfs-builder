@@ -11,6 +11,11 @@ SUITE="bookworm"
 MIRROR="http://deb.debian.org/debian"
 OUTPUT_DIR="output"
 IMAGE_NAME="meego-rebuild-rootfs"
+# qemu   = self-contained bootable image for qemu-system-arm -M virt (kernel +
+#          initramfs + autostarted X session)
+# device = Halium phone target: no kernel/initramfs (the boot image provides
+#          them), plus the Droidian bring-up layer (lxc-android, hybris-usb)
+FLAVOR="qemu"
 
 # Parse command line arguments
 while [[ $# -gt 0 ]]; do
@@ -35,6 +40,10 @@ while [[ $# -gt 0 ]]; do
             IMAGE_NAME="$2"
             shift 2
             ;;
+        -f|--flavor)
+            FLAVOR="$2"
+            shift 2
+            ;;
         -h|--help)
             echo "Usage: $0 [OPTIONS]"
             echo ""
@@ -44,10 +53,12 @@ while [[ $# -gt 0 ]]; do
             echo "  -m, --mirror         Debian mirror (default: http://deb.debian.org/debian)"
             echo "  -o, --output         Output directory (default: output)"
             echo "  -n, --name           Image name (default: meego-rebuild-rootfs)"
+            echo "  -f, --flavor         qemu (default) or device (Halium phone)"
             echo "  -h, --help           Show this help message"
             echo ""
-            echo "Example:"
+            echo "Examples:"
             echo "  $0 --architecture armhf --suite bookworm"
+            echo "  $0 --flavor device       # + lxc-android / hybris-usb, no kernel"
             exit 0
             ;;
         *)
@@ -65,6 +76,19 @@ if [ ! -d "../DFL61_HARMATTAN_40.2012.21-3_PR_LEGACY_001-OEM1-958_ARM_debs" ]; t
     exit 1
 fi
 
+case "$FLAVOR" in
+    qemu) ;;
+    device)
+        # The Droidian bring-up debs are committed, but refresh any that are
+        # missing so a fresh checkout builds without a manual step.
+        "$(dirname "$0")/scripts/fetch-droidian-debs.sh"
+        ;;
+    *)
+        echo "Error: unknown flavor '$FLAVOR' (expected: qemu, device)"
+        exit 1
+        ;;
+esac
+
 # Create output directory
 mkdir -p "$OUTPUT_DIR"
 
@@ -72,6 +96,7 @@ echo "Building MeeGo rootfs with the following parameters:"
 echo "  Architecture: $ARCHITECTURE"
 echo "  Suite: $SUITE"
 echo "  Mirror: $MIRROR"
+echo "  Flavor: $FLAVOR"
 echo "  Output: $OUTPUT_DIR"
 echo "  Image name: $IMAGE_NAME"
 echo ""
@@ -87,12 +112,21 @@ else
     echo "apt-cacher-ng not running on :3142 -> direct downloads (start it with: sudo systemctl enable --now apt-cacher-ng)"
 fi
 
+# Hosts here run either podman-docker (which provides /usr/bin/docker) or plain
+# podman; fall back so a box with only podman still builds.
+DOCKER="$(command -v docker || command -v podman)"
+if [ -z "$DOCKER" ]; then
+    echo "Error: neither docker nor podman found"
+    exit 1
+fi
+
 # Run debos
-echo "Starting debos build..."
-docker run --rm --interactive --tty --dns=1.1.1.1 --dns=8.8.8.8 "${PROXY_ARGS[@]}" --device /dev/kvm --privileged --cgroupns=host --workdir /recipes --mount "type=bind,source=$(pwd),destination=/recipes" --mount "type=bind,source=$(pwd)/../DFL61_HARMATTAN_40.2012.21-3_PR_LEGACY_001-OEM1-958_ARM_debs,destination=/DFL61_HARMATTAN_40.2012.21-3_PR_LEGACY_001-OEM1-958_ARM_debs" --security-opt label=disable godebos/debos \
+echo "Starting debos build (runtime: $DOCKER)..."
+"$DOCKER" run --rm --interactive --tty --dns=1.1.1.1 --dns=8.8.8.8 "${PROXY_ARGS[@]}" --device /dev/kvm --privileged --cgroupns=host --workdir /recipes --mount "type=bind,source=$(pwd),destination=/recipes" --mount "type=bind,source=$(pwd)/../DFL61_HARMATTAN_40.2012.21-3_PR_LEGACY_001-OEM1-958_ARM_debs,destination=/DFL61_HARMATTAN_40.2012.21-3_PR_LEGACY_001-OEM1-958_ARM_debs" --security-opt label=disable godebos/debos \
     --template-var architecture:"$ARCHITECTURE" \
     --template-var suite:"$SUITE" \
     --template-var mirror:"$MIRROR" \
+    --template-var flavor:"$FLAVOR" \
     --artifactdir="$OUTPUT_DIR" \
     --disable-fakemachine \
     meego-rebuild.yaml

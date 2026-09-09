@@ -1,7 +1,20 @@
 {{- $architecture := or .architecture "armhf" }}
 {{- $suite := or .suite "bookworm" }}
 {{- $mirror := or .mirror "http://deb.debian.org/debian" }}
-{{ $image := or .image (printf "debian-meego-%s-%s.tar.gz" $suite $architecture) }}
+{{- /* Flavor selects the target: "qemu" (default) builds a self-contained
+       bootable image for qemu-system-arm -M virt; "device" targets a Halium
+       phone, where the boot image already provides kernel+initramfs and the
+       Droidian bring-up layer (lxc-android / hybris-usb) is added instead. */}}
+{{- $flavor := or .flavor "qemu" }}
+{{- /* Where the DFL61 Harmattan debs live, relative to this recipe. The default
+       is the sibling directory. Override when building under debos'
+       fakemachine backend, which only forwards the recipe's own directory into
+       the build VM -- a `../` source is unreachable there, so the debs have to
+       sit inside the tree (see build.sh's fakemachine path). */}}
+{{- $dfldebs := or .dfldebs "../DFL61_HARMATTAN_40.2012.21-3_PR_LEGACY_001-OEM1-958_ARM_debs" }}
+{{- $imgsuffix := "" }}
+{{- if ne $flavor "qemu" }}{{ $imgsuffix = printf "-%s" $flavor }}{{ end }}
+{{ $image := or .image (printf "debian-meego-%s-%s%s.tar.gz" $suite $architecture $imgsuffix) }}
 
 architecture: {{ $architecture }}
 
@@ -43,6 +56,8 @@ actions:
       - isc-dhcp-client
       - iproute2
 
+{{- if eq $flavor "qemu" }}
+
   # Trim the initramfs to the qemu-virt root path (virtio + ext4) BEFORE the
   # kernel is installed, so the postinst update-initramfs is fast (~seconds vs
   # ~11 min of emulated MODULES=most).
@@ -53,6 +68,7 @@ actions:
   - action: apt
     packages:
       - linux-image-armmp
+{{- end }}
 
   # Create directory for local packages
   - action: run
@@ -61,7 +77,7 @@ actions:
 
   # Copy local deb packages into the rootfs
   - action: overlay
-    source: ../DFL61_HARMATTAN_40.2012.21-3_PR_LEGACY_001-OEM1-958_ARM_debs
+    source: {{ $dfldebs }}
     destination: /opt/meego-packages
 
   # Extra local packages (dummy shims) that satisfy legacy MeeGo deps which
@@ -81,6 +97,18 @@ actions:
   - action: overlay
     source: packages-extra
     destination: /opt/meego-packages
+{{- if eq $flavor "device" }}
+
+  # Droidian/Halium bring-up packages, into the SAME local repo so apt resolves
+  # their Debian deps (lxc, dmsetup, cpio, isc-dhcp-server, net-tools) normally.
+  # Refresh with scripts/fetch-droidian-debs.sh; that script documents why only
+  # these are taken as-is from Droidian's archive (it is Debian forky/sid, so
+  # most of its armhf binaries want GLIBC symbols bookworm doesn't have) and
+  # that parse-android-dynparts is a local bookworm rebuild.
+  - action: overlay
+    source: packages-droidian
+    destination: /opt/meego-packages
+{{- end }}
 
   # Create a local repository from the copied packages
   - action: run
@@ -245,6 +273,41 @@ actions:
   - action: run
     chroot: true
     command: chmod +x /usr/bin/meego-session
+{{- if eq $flavor "device" }}
+
+  # Device session env (real DRM/GL, no VirGL) — see notes/device-chroot-setup.md.
+  - action: overlay
+    source: scripts/meego-session-device
+    destination: /usr/bin/meego-session-device
+
+  - action: run
+    chroot: true
+    command: chmod +x /usr/bin/meego-session-device
+
+  # Droidian/Halium bring-up: the Android LXC container and USB tethering.
+  #   lxc-android          - lxc@android.service + container config + mount-android.sh
+  #   hybris-usb           - usb-tethering.service; rndis0/usb0 at 10.15.19.82 + dhcpd
+  #   halium-wrappers      - android-service@.service and the lxc-exec helpers
+  #   android-base-files   - /android and the /vendor -> /android/vendor symlinks
+  #   android-base-passwd  - Android uid/gid allocations (sysusers.d); Pre-Depends
+  #                          on runonce, which comes from the same overlay
+  #   parse-android-dynparts - maps the `super` dynamic partition; called by
+  #                            mount-android.sh at RUNTIME, not just in initramfs
+  # openssh-server is the way in over USB tethering while there is no UI.
+  - action: apt
+    packages:
+      - lxc-android
+      - hybris-usb
+      - android-base-files
+      - android-base-passwd
+      - parse-android-dynparts
+      - openssh-server
+
+  # Root password, hostname, lxc@android enablement and sshd config.
+  - action: run
+    chroot: true
+    script: scripts/setup-boot-device.sh
+{{- else }}
 
   # Root password, serial-console getty and networking so the image is
   # loginable on the qemu virt UART. Runs after systemd is installed.
@@ -256,6 +319,7 @@ actions:
   - action: run
     chroot: true
     script: scripts/setup-x11.sh
+{{- end }}
 
   - action: pack
     file: {{ $image }}
