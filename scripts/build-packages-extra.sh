@@ -79,7 +79,7 @@ mkapplauncherd
 # osso-mission-control), sysinfod (drop libbb5/aegis), timed (drop libcellular-qt1
 # -> whole csd telephony stack). See repack-deps.json.
 if [ -f "$REPACK" ] && [ -d "$DFLDIR" ]; then
-    for p in applauncherd-launcher duicontrolpanel libtracker-sparql \
+    for p in applauncherd-launcher duicontrolpanel libtracker-sparql tracker \
              devicelock ohm-plugins-misc sysinfod timed; do
         src="$(ls "$DFLDIR/${p}_"*.deb 2>/dev/null | head -1 || true)"
         [ -n "$src" ] || { echo "  WARN: $p not found in $DFLDIR, skipping"; continue; }

@@ -171,14 +171,21 @@ actions:
 
   # Real MeeGo apps for testing (self-contained, no dead web services), plus
   # applauncherd so the launcher icons (Exec=/usr/bin/invoker ...) actually work.
-  # Real MeeGo apps for testing (self-contained, no dead web services), plus
-  # applauncherd so the launcher icons (Exec=/usr/bin/invoker ...) actually work.
   # gallery is omitted: it hard-depends on the maemo tracker (0.10.37), which
   # conflicts with Debian's tracker 3.4.2. notes/clock work via the
   # tzdata-calendar shim (see packages-extra).
+  #
+  # tracker is pinned to the maemo 0.10.37 (dep-stripped in packages-extra, see
+  # repack-deps.json) purely for libtracker-common/libtracker-data: applauncherd
+  # pre-links the device libraries that need them, so without it applauncherd.bin
+  # dies with "libtracker-common.so.0: cannot open shared object file" and every
+  # .launch app -- Settings among them -- fails to start. Nothing runs the
+  # indexer daemon. The version pin matters: Debian's tracker 3.4.2 is newer, so
+  # plain "tracker" resolves to it.
   - action: apt
     packages:
       - applauncherd
+      - tracker=0.10.37-1maemo4+0m8
       - notes
       - calc
       - clock
@@ -292,6 +299,12 @@ actions:
   - action: run
     chroot: true
     command: chmod +x /usr/bin/meego-session-device
+
+  # The panel is square, so MeeGo cannot infer portrait; bake the angle into
+  # the launcher Exec lines.
+  - action: run
+    chroot: true
+    script: scripts/setup-orientation-device.sh
 
   # Droidian/Halium bring-up: the Android LXC container and USB tethering.
   #   lxc-android          - lxc@android.service + container config + mount-android.sh

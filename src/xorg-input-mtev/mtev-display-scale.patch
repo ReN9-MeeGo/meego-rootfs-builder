@@ -1,0 +1,77 @@
+diff --git a/conf/xorg.conf.section b/conf/xorg.conf.section
+index 7840d47..06ccbfd 100644
+--- a/conf/xorg.conf.section
++++ b/conf/xorg.conf.section
+@@ -7,4 +7,6 @@ Section "InputClass"
+         #Option                  "InvertX" "true"
+         #Option                  "InvertY" "true"
+         #Option                  "Rotation" "1"
++        #Option                  "DisplayWidth" "1920"
++        #Option                  "DisplayHeight" "1080"
+ EndSection
+diff --git a/src/mtouch.h b/src/mtouch.h
+index c003e8f..0309e0f 100644
+--- a/src/mtouch.h
++++ b/src/mtouch.h
+@@ -70,6 +70,8 @@ struct mtev_mtouch {
+ 	bool invert_y;
+ 	bool swap_xy;
+         int rotation;
++	int display_width;
++	int display_height;
+ 	struct mtdev dev;
+ };
+ 
+diff --git a/src/multitouch.c b/src/multitouch.c
+index 5035460..ed1e629 100644
+--- a/src/multitouch.c
++++ b/src/multitouch.c
+@@ -175,12 +175,18 @@ static int device_init(DeviceIntPtr dev, InputInfoPtr pInfo)
+ 
+ 			switch (j) {
+ 			case 0:
+-				min = mt->caps.abs_position_x.minimum;
+-				max = mt->caps.abs_position_x.maximum;
++				min = 0;
++				if (mt->display_width > 0 && mt->display_height > 0)
++					max = mt->display_width;
++				else
++					max = mt->caps.abs_position_x.maximum - mt->caps.abs_position_x.minimum;
+ 				break;
+ 			case 1:
+-				min = mt->caps.abs_position_y.minimum;
+-				max = mt->caps.abs_position_y.maximum;
++				min = 0;
++				if (mt->display_width > 0 && mt->display_height > 0)
++					max = mt->display_height;
++				else
++					max = mt->caps.abs_position_y.maximum - mt->caps.abs_position_y.minimum;
+ 				break;
+ 			case 2:
+ 				min = mt->caps.abs_touch_major.minimum;
+@@ -320,6 +326,15 @@ static void process_state(InputInfoPtr pInfo,
+ 					break;
+ 				}
+                         }
++
++			/* Scale coordinates to display dimensions if configured */
++			if (mt->display_width > 0 && mt->display_height > 0) {
++				int x_range = mt->caps.abs_position_x.maximum - mt->caps.abs_position_x.minimum;
++				int y_range = mt->caps.abs_position_y.maximum - mt->caps.abs_position_y.minimum;
++				x = (x - mt->caps.abs_position_x.minimum) * mt->display_width / x_range;
++				y = (y - mt->caps.abs_position_y.minimum) * mt->display_height / y_range;
++			}
++
+ 			valuators[valix++] = x;
+ 			valuators[valix++] = y;
+ 			valuators[valix++] = tp->touch_major;
+@@ -455,6 +470,9 @@ static int preinit(InputDriverPtr drv, InputInfoPtr pInfo, int flags)
+         if (mt->rotation < 0 || mt->rotation > 3)
+                mt->rotation = 0;
+ 
++	// Display dimensions for coordinate scaling (0 = disabled)
++	mt->display_width = xf86SetIntOption(pInfo->options, "DisplayWidth", 0);
++	mt->display_height = xf86SetIntOption(pInfo->options, "DisplayHeight", 0);
+ 
+ 	return Success;
+ error:

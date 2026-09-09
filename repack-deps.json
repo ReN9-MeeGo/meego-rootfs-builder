@@ -27,6 +27,21 @@
       "tracker"
     ]
   },
+  "tracker": {
+    "remove": [
+      "libgupnp-dlna-1.0-0",
+      "libpoppler-glib4",
+      "libtracker-extract",
+      "libtracker-miner",
+      "libhal-storage1",
+      "libiptcdata0",
+      "libenca0",
+      "libcairo2",
+      "libgcc1",
+      "libgif4",
+      "libjpeg62"
+    ]
+  },
   "devicelock": {
     "remove": [
       "aegis-crypto-tools",

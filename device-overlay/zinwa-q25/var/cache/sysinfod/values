@@ -1,0 +1,14 @@
+device/model=Nokia N9
+device-name=Nokia N9
+product=Nokia N9
+product-name=Nokia N9
+model=RM-696
+hw-version=Zinwa Q25
+sw-name=MeeGo 1.2 Harmattan
+sw-version=PR1.3
+/component/product=RM-696
+/component/product-name=Nokia N9
+/component/hw-build=Zinwa Q25
+/device/name=Nokia N9
+/device/hw-version=Zinwa Q25
+/device/sw-release-ver=40.2012.21-3_PR_001

@@ -50,6 +50,12 @@ esac
 
 # Set last: the container's bionic setprop above cannot load a glibc .so, and
 # Xorg needs the DRM hook instead.
-[ -f /usr/lib/libstrncmphook.so ] && export LD_PRELOAD=/usr/lib/libstrncmphook.so
+#   libcredsstub  - applauncherd refuses invoker without an Aegis token
+#   libstrncmphook - MeeGo's hardcoded touchscreen-name check
+PRELOAD=""
+for h in /usr/lib/libcredsstub.so /usr/lib/libstrncmphook.so; do
+    [ -f "$h" ] && PRELOAD="${PRELOAD:+$PRELOAD:}$h"
+done
+[ -n "$PRELOAD" ] && export LD_PRELOAD="$PRELOAD"
 
 exec /usr/bin/meego-session "${1:-start}"
