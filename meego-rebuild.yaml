@@ -303,6 +303,14 @@ actions:
       - parse-android-dynparts
       - openssh-server
 
+  # Zinwa Q25 adaptation, taken from the device's own Droidian install. Must
+  # come after the apt action above, since it overwrites a packaged file:
+  # hybris-usb ships an rndis gadget, but this device only comes up over ncm
+  # (`dpkg -V hybris-usb` on the device shows usb-tethering hand-patched).
+  # hybris-device carries the product name and the serial from bootconfig.
+  - action: overlay
+    source: device-overlay/zinwa-q25
+
   # Root password, hostname, lxc@android enablement and sshd config.
   - action: run
     chroot: true

@@ -1,0 +1,2 @@
+USB_IPRODUCT="Zinwa Q25"
+USB_ISERIAL="$(awk -F'"' '/androidboot.serialno/ {print $2}' /proc/bootconfig)"
