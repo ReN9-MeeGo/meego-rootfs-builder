@@ -1,46 +1,55 @@
 #!/bin/sh
 #
-# Run meego-session inside the bubblewrap container on a real device
-# (Zinwa Q25 / Droidian). See notes/device-chroot-setup.md.
+# Run meego-session on a real device (Zinwa Q25), with MeeGo as PID 1.
+# See notes/device-chroot-setup.md for the older bubblewrap-over-Droidian path.
 #
 # Differences from the qemu path:
+#   - hwcomposer must be stopped first: it holds /dev/dri/card0 and Xorg cannot
+#     take the master
+#   - Xorg needs the DRM hook preloaded or mediatek_drm panics the kernel
 #   - software rendering: the mediatek modesetting display has no DRI2
 #     (Xorg falls back to DRISWRAST), so the device-GL profile cannot be used
-#   - 720x720 square panel, so the landscape "Default" target
-#   - the container inherits Droidian's wayland/gnome env, which breaks Qt4
-#   - no systemd inside the container, so the system bus is started here
+#   - 720x720 square panel, so the ZinwaQ25 target instead of the N9 default
 #   - libstrncmphook makes MeeGo's hardcoded touchscreen-name check match
 #
 # Usage: meego-session-device [start|stop]
 
-# Droidian leaks these in through bwrap; Qt4 must not see them.
-unset EGL_PLATFORM QT_QPA_PLATFORM QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE
-unset QT_WAYLAND_DISABLE_WINDOWDECORATION
-
-# Critical: Droidian's session bus address (/run/user/32011/bus) is inherited but
-# that socket does not exist inside the container. meego-session only runs
-# dbus-launch when this is empty, so leaving it set silently kills the session.
-unset DBUS_SESSION_BUS_ADDRESS DBUS_SYSTEM_BUS_ADDRESS DBUS_STARTER_ADDRESS DBUS_STARTER_BUS_TYPE
-
-# Both point at paths that do not exist inside the container. dbus refuses to
-# start on a bad XDG_RUNTIME_DIR, which takes the whole session down.
-export HOME=/home/user
-export XDG_RUNTIME_DIR=/tmp/xdg
-mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+DRM_HOOK=/usr/lib/arm-linux-gnueabihf/libdrm_cursor_hook.so
+XLOG=/var/log/Xorg-meego.log
 
 export DISPLAY="${DISPLAY:-:0}"
+export HOME="${HOME:-/root}"
 export MEEGO_SOFTWARE=1
-export ORIENTATION="${ORIENTATION:-Default}"
+export ORIENTATION="${ORIENTATION:-ZinwaQ25}"
 export TOUCHSCREEN_DEVICE_NAME="${TOUCHSCREEN_DEVICE_NAME:-s2716b_ts}"
 
-[ -f /usr/lib/libstrncmphook.so ] && export LD_PRELOAD=/usr/lib/libstrncmphook.so
+case "${1:-start}" in
+  start)
+    # hwcomposer keeps DRM master; without this Xorg dies on "Cannot run in
+    # framebuffer mode". The container is otherwise left running (Mali, binder).
+    if lxc-info -n android -s 2>/dev/null | grep -q RUNNING; then
+        lxc-attach -n android -- /system/bin/setprop ctl.stop vendor.hwcomposer-2-3
+        sleep 2
+    fi
 
-# No systemd in the container, so nothing else provides the system bus.
-if [ "${1:-start}" = "start" ]; then
-    mkdir -p /var/run/dbus /var/lib/dbus
-    [ -s /var/lib/dbus/machine-id ] || dbus-uuidgen > /var/lib/dbus/machine-id 2>/dev/null
-    pgrep -f "dbus-daemon --system" >/dev/null 2>&1 || \
-        dbus-daemon --system --fork > /tmp/dbus-system.log 2>&1
-fi
+    if ! pgrep -x Xorg >/dev/null 2>&1; then
+        # -sharevts/-novtswitch: there is no free VT to switch to. The preload
+        # blocks the two ioctls that NULL-deref in mtk_atomic_complete.
+        env LD_PRELOAD="$DRM_HOOK" setsid \
+            Xorg -novtswitch -sharevts vt0 -logfile "$XLOG" "$DISPLAY" &
+        sleep 5
+        pgrep -x Xorg >/dev/null 2>&1 || { echo "meego-session-device: Xorg failed, see $XLOG" >&2; exit 1; }
+    fi
+    ;;
+  stop)
+    /usr/bin/meego-session stop
+    pkill -x Xorg
+    exit 0
+    ;;
+esac
+
+# Set last: the container's bionic setprop above cannot load a glibc .so, and
+# Xorg needs the DRM hook instead.
+[ -f /usr/lib/libstrncmphook.so ] && export LD_PRELOAD=/usr/lib/libstrncmphook.so
 
 exec /usr/bin/meego-session "${1:-start}"

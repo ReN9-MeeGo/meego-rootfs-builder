@@ -273,6 +273,15 @@ actions:
   - action: run
     chroot: true
     command: chmod +x /usr/bin/meego-session
+
+  # Screen grabs without imagemagick/xwd, which the rootfs does not carry.
+  - action: overlay
+    source: scripts/x11-screenshot.py
+    destination: /usr/local/bin/x11-screenshot.py
+
+  - action: run
+    chroot: true
+    command: chmod +x /usr/local/bin/x11-screenshot.py
 {{- if eq $flavor "device" }}
 
   # Device session env (real DRM/GL, no VirGL) — see notes/device-chroot-setup.md.
