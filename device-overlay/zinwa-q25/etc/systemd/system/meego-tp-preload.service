@@ -1,0 +1,21 @@
+[Unit]
+# Load the touchscreen module from plain userspace BEFORE the Android container.
+#
+# Loaded here the probe bails out harmlessly ("Cannot find pinctrl default -19"
+# -> "no touch driver is loaded!!"). Loaded by Android init instead, with
+# ueventd's device/pinctrl state in place, the probe proceeds to power up the
+# synaptics controller over i2c and the board resets instantly -- no kernel
+# panic and no aee/expdb record, which is what made it so hard to see.
+# Pre-loading makes Android init's insmod a no-op and the reset never happens.
+Description=Pre-load the touchscreen module to keep the Android container from resetting the board
+DefaultDependencies=no
+After=local-fs.target
+Before=lxc@android.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/sbin/insmod /vendor_dlkm/lib/modules/mtk_touchscreen_hodafonehw.ko
+
+[Install]
+WantedBy=multi-user.target
