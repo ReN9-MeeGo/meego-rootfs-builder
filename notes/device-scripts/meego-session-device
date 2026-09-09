@@ -1,0 +1,44 @@
+#!/bin/sh
+# Minimal MeeGo session for the debos Debian+MeeGo rootfs, run inside bwrap on the device.
+# Software rendering only: this display path has no DRI2.
+
+export DISPLAY=${DISPLAY:-:0}
+
+# Drop the Droidian wayland/gnome env that bwrap inherits from the parent shell.
+unset EGL_PLATFORM QT_QPA_PLATFORM QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE
+unset QT_WAYLAND_DISABLE_WINDOWDECORATION QT_IM_MODULE
+
+# Droidian points these at paths that do not exist inside the container.
+export HOME=/home/user
+export XDG_RUNTIME_DIR=/tmp/xdg
+mkdir -p $XDG_RUNTIME_DIR && chmod 700 $XDG_RUNTIME_DIR
+
+export QT_GRAPHICSSYSTEM=raster
+export TOUCHSCREEN_DEVICE_NAME=s2716b_ts
+[ -f /usr/lib/libstrncmphook.so ] && export LD_PRELOAD=/usr/lib/libstrncmphook.so
+
+LOG=/tmp/session; mkdir -p $LOG
+GCONFD=/usr/lib/arm-linux-gnueabihf/gconf/gconfd-2
+
+mkdir -p /var/run/dbus /var/lib/dbus
+[ -f /var/lib/dbus/machine-id ] || dbus-uuidgen > /var/lib/dbus/machine-id 2>/dev/null
+dbus-daemon --system --fork > $LOG/dbus-system.log 2>&1
+
+eval $(dbus-launch --sh-syntax)
+export DBUS_SESSION_BUS_ADDRESS
+
+$GCONFD > $LOG/gconfd.log 2>&1 &
+sleep 1
+gconftool-2 --type=string -s /meegotouch/target/name Default
+gconftool-2 --type=string -s /meegotouch/theme/name blanco
+
+mthemedaemon > $LOG/mthemedaemon.log 2>&1 &
+sleep 3
+mcompositor -software > $LOG/mcompositor.log 2>&1 &
+sleep 3
+
+# applauncherd/invoker: the .desktop files all Exec= through /usr/bin/invoker,
+# so without this daemon nothing in the launcher grid will start.
+applauncherd > $LOG/applauncherd.log 2>&1 &
+sleep 2
+meegotouchhome -software -o 2>&1 | tee $LOG/home.log
