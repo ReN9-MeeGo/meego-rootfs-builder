@@ -8,7 +8,10 @@
 # Graphics profile (default = device GL profile; works on VirGL host GL):
 #   mthemedaemon   QT_GRAPHICSSYSTEM=native
 #   mcompositor    -nohung                          (GL compositing)
-#   meegotouchhome -remote-theme -graphicssystem meego
+#   meegotouchhome -remote-theme -graphicssystem meego -fixed-orientation 0
+# On a square panel MDeviceProfile calls 720x720 landscape, so the home screen
+# comes up rotated unless the angle is forced (the software profile's -o does
+# the same job).
 # Set MEEGO_SOFTWARE=1 for the software/raster fallback (llvmpipe, no GL):
 #   raster / mcompositor -software / meegotouchhome -software -o
 #
@@ -23,7 +26,7 @@ ORIENTATION="${ORIENTATION:-DefaultPortrait}"   # DefaultPortrait = portrait (N9
 if [ -n "${MEEGO_SOFTWARE:-}" ]; then
     export QT_GRAPHICSSYSTEM=raster;  COMP_ARGS="-software";  HOME_ARGS="-software -o";  SYSUID_ARGS="-software"
 else
-    export QT_GRAPHICSSYSTEM=native;  COMP_ARGS="-nohung";    HOME_ARGS="-remote-theme -graphicssystem meego";  SYSUID_ARGS="-graphicssystem meego"
+    export QT_GRAPHICSSYSTEM=native;  COMP_ARGS="-nohung";    HOME_ARGS="-remote-theme -graphicssystem meego -fixed-orientation 0";  SYSUID_ARGS="-graphicssystem meego"
 fi
 
 log() { echo "meego-session: $*"; }

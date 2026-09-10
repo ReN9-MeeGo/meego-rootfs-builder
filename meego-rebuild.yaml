@@ -306,6 +306,12 @@ actions:
     chroot: true
     script: scripts/setup-orientation-device.sh
 
+  # The switcher previews are sized in N9 proportions; square them for the
+  # square panel.
+  - action: run
+    chroot: true
+    script: scripts/setup-switcher-device.sh
+
   # Droidian/Halium bring-up: the Android LXC container and USB tethering.
   #   lxc-android          - lxc@android.service + container config + mount-android.sh
   #   hybris-usb           - usb-tethering.service; rndis0/usb0 at 10.15.19.82 + dhcpd
