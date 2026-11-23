@@ -18,12 +18,24 @@ eval "$(systemctl --user show-environment | sed -n \
 export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 export WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-wayland-0}
 export EGL_PLATFORM=wayland
+# Mir gives a touch-only phone no pointer focus, and Xwayland drops the pointer
+# events it emulates from touch without it; the shim fakes the focus on touch
+# down (src/xwayland-touchfocus).
+TF=$(dirname "$(readlink -f "$0")")/libxwayland-touchfocus.so
+[ -f "$TF" ] && XWL_PRELOAD="${LD_PRELOAD:+$LD_PRELOAD:}$TF" || XWL_PRELOAD=$LD_PRELOAD
 
 # :0 belongs to Mir's own rootless Xwayland; keep ours separate. Mir has no
 # wp_viewporter, so -fullscreen is ignored: size the window to what Lomiri
 # leaves below its 63px panel.
 rm -f /tmp/.X11-unix/X$N /tmp/.X$N-lock
-Xwayland :$N -geometry "$GEOM" -shm -noreset -nolisten tcp > "$LOG/xwayland.log" 2>&1 &
+# MEEGO_TRACE=1: log the Wayland input Xwayland receives (wayland-input.log)
+# and the X events each MeeGo process gets (tmp/xevent-trace.<pid>.log).
+if [ -n "$MEEGO_TRACE" ]; then
+    LD_PRELOAD=$XWL_PRELOAD WAYLAND_DEBUG=client Xwayland :$N -geometry "$GEOM" -shm -noreset -nolisten tcp 2>&1 |
+        grep --line-buffered -E "wl_touch|wl_pointer|wl_keyboard@[0-9]+\.(enter|leave)" > "$LOG/wayland-input.log" &
+else
+    LD_PRELOAD=$XWL_PRELOAD Xwayland :$N -geometry "$GEOM" -shm -noreset -nolisten tcp > "$LOG/xwayland.log" 2>&1 &
+fi
 XPID=$!
 trap 'kill $XPID 2>/dev/null' EXIT INT TERM
 i=0
@@ -40,7 +52,7 @@ bwrap --unshare-user --uid 1000 --gid 1000 \
     --bind "$R" / --bind "$LOG/tmp" /tmp --bind /tmp/.X11-unix /tmp/.X11-unix \
     --dev /dev --proc /proc --ro-bind /sys /sys \
     --clearenv --setenv DISPLAY :$N --setenv HOME /home/user \
-    --setenv USER user --setenv LANG C.UTF-8 \
+    --setenv USER user --setenv LANG C.UTF-8 --setenv MEEGO_TRACE "$MEEGO_TRACE" \
     --setenv TZ "$(readlink -f /etc/localtime | sed 's|.*/zoneinfo/||')" \
     --setenv PATH /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     -- /usr/bin/meego-session-ut "$@" 2>&1 | tee "$LOG/session.log"

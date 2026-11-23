@@ -8,12 +8,33 @@ export MEEGO_SOFTWARE=1
 # Missing Harmattan services (mce, bme, ...) trip libdbus assertions; warn, do
 # not abort.
 export DBUS_FATAL_WARNINGS=0
-export ORIENTATION="${ORIENTATION:-DefaultPortrait}"
+# Device profile (meegotouch target): the Titan one when its overlay is
+# installed (device-overlay/titan2-elite), else the N9 portrait profile.
+T=DefaultPortrait
+[ -f /usr/share/meegotouch/targets/Titan2Elite.conf ] && T=Titan2Elite
+export ORIENTATION="${ORIENTATION:-$T}"
 
 # There is no init in the container, so start the system bus ourselves.
 mkdir -p /run/dbus /var/lib/dbus
 [ -s /var/lib/dbus/machine-id ] || dbus-uuidgen > /var/lib/dbus/machine-id
 rm -f /run/dbus/pid
 dbus-daemon --system --fork
+
+# MeeGo's swipe extension only accepts an X input device named "Atmel*"; the
+# strncmp hook makes it take Xwayland's touch device.
+TS=$(x11-input-devices.py "$DISPLAY" | sed -n 's/^[0-9]* [0-9]* \(xwayland-touch.*\)/\1/p' | head -1)
+[ -n "$TS" ] && export TOUCHSCREEN_DEVICE_NAME="$TS"
+
+# applauncherd refuses invoker without an Aegis token; the stub grants it.
+# libxi2touchabs makes Xwayland's touch look like the N9's mtdev touchscreen
+# to the swipe extension and to Qt (src/xi2-touch-abs). MEEGO_TRACE=1 adds the
+# X and Qt event tracers (src/xevent-trace), before it so they log what MeeGo
+# sees.
+PRELOAD=
+TRACE=; [ -n "$MEEGO_TRACE" ] && TRACE="/usr/lib/libxeventtrace.so /usr/lib/libqeventtrace.so"
+for h in /usr/lib/libcredsstub.so /usr/lib/libstrncmphook.so $TRACE /usr/lib/libxi2touchabs.so; do
+    [ -f "$h" ] && PRELOAD="${PRELOAD:+$PRELOAD:}$h"
+done
+[ -n "$PRELOAD" ] && export LD_PRELOAD="$PRELOAD"
 
 exec /usr/bin/meego-session "${1:-start}"

@@ -73,7 +73,19 @@ case "${1:-start}" in
     fi
 
     # Compositing window manager. Must be the only WM.
-    start_bg mcompositor /tmp/mcompositor.pid /usr/bin/mcompositor $COMP_ARGS
+    # The strncmp hook makes the swipe plugin accept our touchscreen (it only
+    # matches names starting with "Atmel"), enabling the real swipe/minimize
+    # animation path instead of the no-touchscreen fallback.
+    MC_ENV=
+    if [ -f /usr/lib/libstrncmphook.so ]; then
+        TS_NAME=${TOUCHSCREEN_DEVICE_NAME:-$(sed -n 's/^N: Name="\(.*ts.*\)"/\1/p' /proc/bus/input/devices | head -1)}
+        case ":$LD_PRELOAD:" in
+        *:/usr/lib/libstrncmphook.so:*) MC_PRELOAD=$LD_PRELOAD ;;
+        *) MC_PRELOAD=${LD_PRELOAD:+$LD_PRELOAD:}/usr/lib/libstrncmphook.so ;;
+        esac
+        [ -n "$TS_NAME" ] && MC_ENV="LD_PRELOAD=$MC_PRELOAD TOUCHSCREEN_DEVICE_NAME=$TS_NAME"
+    fi
+    start_bg mcompositor /tmp/mcompositor.pid /usr/bin/env $MC_ENV /usr/bin/mcompositor $COMP_ARGS
     sleep 3
 
     # System UI: the status bar (battery/signal/clock indicators), lock screen
