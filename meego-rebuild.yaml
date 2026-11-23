@@ -289,6 +289,19 @@ actions:
   - action: run
     chroot: true
     command: chmod +x /usr/local/bin/x11-screenshot.py
+
+  # Ubuntu Touch container session, started from the host by scripts/meego-ut-run
+  # — see notes/ut-container.md.
+  - action: overlay
+    source: scripts/meego-session-ut
+    destination: /usr/bin/meego-session-ut
+
+  - action: overlay
+    source: ut-overlay
+
+  - action: run
+    chroot: true
+    command: chmod +x /usr/bin/meego-session-ut
 {{- if eq $flavor "device" }}
 
   # Device session env (real DRM/GL, no VirGL) — see notes/device-chroot-setup.md.

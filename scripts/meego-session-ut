@@ -1,0 +1,19 @@
+#!/bin/sh
+# MeeGo session inside the bubblewrap container on Ubuntu Touch (see
+# meego-ut-run). Software rendering until Mesa drives the Mali through kbase.
+
+export XDG_RUNTIME_DIR=/tmp/xdg
+mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+export MEEGO_SOFTWARE=1
+# Missing Harmattan services (mce, bme, ...) trip libdbus assertions; warn, do
+# not abort.
+export DBUS_FATAL_WARNINGS=0
+export ORIENTATION="${ORIENTATION:-DefaultPortrait}"
+
+# There is no init in the container, so start the system bus ourselves.
+mkdir -p /run/dbus /var/lib/dbus
+[ -s /var/lib/dbus/machine-id ] || dbus-uuidgen > /var/lib/dbus/machine-id
+rm -f /run/dbus/pid
+dbus-daemon --system --fork
+
+exec /usr/bin/meego-session "${1:-start}"

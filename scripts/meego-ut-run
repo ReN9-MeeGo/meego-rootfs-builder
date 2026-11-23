@@ -1,0 +1,46 @@
+#!/bin/sh
+# Run the MeeGo rootfs on Ubuntu Touch: a rootful, fullscreen Xwayland window
+# under Lomiri, with the session in an unprivileged bubblewrap container.
+# Run as phablet on the UT host, not inside the rootfs.
+
+R=${MEEGO_ROOT:-$HOME/meego}
+N=${MEEGO_DISPLAY_NUM:-1}
+GEOM=${MEEGO_GEOMETRY:-1080x1137}
+LOG=${MEEGO_LOG:-$HOME/.cache/meego}
+# The container's /tmp lives here so the per-daemon logs stay readable.
+rm -rf "$LOG/tmp"
+mkdir -p "$LOG/tmp"
+
+# An ssh shell lacks the session's hybris static-TLS workaround, without which
+# Xwayland fails to load libhybris; take it from the systemd user manager.
+eval "$(systemctl --user show-environment | sed -n \
+    's/^\(GLIBC_TUNABLES\|LD_PRELOAD\|HYBRIS_LD_LIBRARY_PATH\|XDG_RUNTIME_DIR\|WAYLAND_DISPLAY\)=/export \1=/p')"
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+export WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-wayland-0}
+export EGL_PLATFORM=wayland
+
+# :0 belongs to Mir's own rootless Xwayland; keep ours separate. Mir has no
+# wp_viewporter, so -fullscreen is ignored: size the window to what Lomiri
+# leaves below its 63px panel.
+rm -f /tmp/.X11-unix/X$N /tmp/.X$N-lock
+Xwayland :$N -geometry "$GEOM" -shm -noreset -nolisten tcp > "$LOG/xwayland.log" 2>&1 &
+XPID=$!
+trap 'kill $XPID 2>/dev/null' EXIT INT TERM
+i=0
+until [ -S /tmp/.X11-unix/X$N ]; do
+    i=$((i + 1)); [ $i -gt 100 ] && { echo "Xwayland :$N did not start" >&2; exit 1; }
+    kill -0 $XPID 2>/dev/null || { cat "$LOG/xwayland.log" >&2; exit 1; }
+    sleep 0.1
+done
+
+# --clearenv: nothing from the Lomiri/Mir session (QT_QPA_PLATFORM,
+# DBUS_SESSION_BUS_ADDRESS, XDG_RUNTIME_DIR, ...) may leak into the container.
+# uid 1000 is "user" in the rootfs; dbus refuses to start without a passwd entry.
+bwrap --unshare-user --uid 1000 --gid 1000 \
+    --bind "$R" / --bind "$LOG/tmp" /tmp --bind /tmp/.X11-unix /tmp/.X11-unix \
+    --dev /dev --proc /proc --ro-bind /sys /sys \
+    --clearenv --setenv DISPLAY :$N --setenv HOME /home/user \
+    --setenv USER user --setenv LANG C.UTF-8 \
+    --setenv TZ "$(readlink -f /etc/localtime | sed 's|.*/zoneinfo/||')" \
+    --setenv PATH /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    -- /usr/bin/meego-session-ut "$@" 2>&1 | tee "$LOG/session.log"
