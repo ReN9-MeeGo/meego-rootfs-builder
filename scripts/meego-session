@@ -77,7 +77,16 @@ case "${1:-start}" in
     # matches names starting with "Atmel"), enabling the real swipe/minimize
     # animation path instead of the no-touchscreen fallback.
     MC_ENV=
-    if [ -f /usr/lib/libstrncmphook.so ]; then
+    if grep -qa 'nokiaswipe-variant=generic-input' \
+            /usr/lib/mcompositor/libnokiaswipeextension.so 2>/dev/null; then
+        # Swipe override plugin built for generic XI2 input (nokiaswipe-pr13,
+        # VARIANT=generic): it reads Xwayland touch directly, so mcompositor
+        # runs without the xi2-touch-abs and strncmp shims.
+        MC_PRELOAD=$(echo ":$LD_PRELOAD:" | sed \
+            -e 's#:/usr/lib/libxi2touchabs\.so:#:#' \
+            -e 's#:/usr/lib/libstrncmphook\.so:#:#' -e 's#^:##' -e 's#:$##')
+        MC_ENV="LD_PRELOAD=$MC_PRELOAD"
+    elif [ -f /usr/lib/libstrncmphook.so ]; then
         TS_NAME=${TOUCHSCREEN_DEVICE_NAME:-$(sed -n 's/^N: Name="\(.*ts.*\)"/\1/p' /proc/bus/input/devices | head -1)}
         case ":$LD_PRELOAD:" in
         *:/usr/lib/libstrncmphook.so:*) MC_PRELOAD=$LD_PRELOAD ;;
