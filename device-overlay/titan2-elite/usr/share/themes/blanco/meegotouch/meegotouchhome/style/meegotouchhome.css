@@ -1,0 +1,36 @@
+/* Titan 2 Elite overrides, layered over base/meegotouchhome.css.
+ *
+ * Harmattan lays the launcher out as a flow of fixed-size cells (N9: 4 x
+ * 11.2 mm plus 1.3 mm side padding = the N9's 48 mm width). At the Titan
+ * target's 500 ppi the 1080 px screen is 54.9 mm wide, which left a 9.5 mm
+ * empty strip on the right. Narrower cells fit 5 columns: 5 x 10.4 + 4 x 0.2
+ * = 52.8 mm; icons stay 8 mm. The flow is left-aligned, so the side padding
+ * centres it: 2.0 mm each side, checked on screen to within a few px (more
+ * and the fifth column no longer fits). */
+
+SwipeLauncherButtonStyle {
+    minimum-size: 10.4mm 11.8mm;
+    preferred-size: 10.4mm 11.8mm;
+    maximum-size: 10.4mm 11.8mm;
+    close-button-position: 5.6mm -2.4mm;
+}
+
+/* Must match the launcher button size. */
+MWidgetStyle#LauncherPlaceholderItem {
+    minimum-size: 10.4mm 11.8mm;
+    preferred-size: 10.4mm 11.8mm;
+    maximum-size: 10.4mm 11.8mm;
+}
+
+MWidgetStyle#SwipeLauncherPannedWidget.Portrait {
+    padding-left: 2.0mm;
+    padding-right: 2.0mm;
+}
+
+/* Clear the camera cutout above the first row (stock top 2.4 mm) and leave
+ * room past the last row so it scrolls clear of the rounded bottom corners
+ * (stock bottom 0). */
+MWidgetStyle#SwipeLauncherPannedWidget {
+    padding-top: 4.0mm;
+    padding-bottom: 3.0mm;
+}

@@ -35,7 +35,13 @@ Logs: `~/.cache/meego/{xwayland,session}.log`; the container's `/tmp` is
   `systemctl --user show-environment`, and runs Xwayland with
   `EGL_PLATFORM=wayland -shm` like UT's own `Xwayland.lomiri` wrapper.
 - **No fullscreen.** Mir has no `wp_viewporter`, so `-fullscreen` is ignored.
-  The window is sized to what Lomiri leaves below its 63px panel: 1080x1137.
+  The window is fullscreen at 1080x1200 over Lomiri's panel: Xwayland drops
+  `-fullscreen` without wp_viewporter, so the touch-focus shim sends
+  `xdg_toplevel.set_fullscreen` itself (`XWL_FULLSCREEN`, default on in
+  meego-ut-run) and hands Xwayland 0x0 configures so the root keeps its
+  `-geometry` (Lomiri briefly configures 1080x1137 while focus settles).
+  `MEEGO_FULLSCREEN=0 MEEGO_GEOMETRY=1080x1137` plus target Y=1137 is the
+  old windowed mode.
 - **`DESKTOP_FILE_HINT=lomiri` breaks it** on this Lomiri ("could not connect to
   wayland server"); leave it unset, unlike the older Lomiri on the Q25.
 - **`--clearenv`** on bwrap: the Lomiri session env (`QT_QPA_PLATFORM`,
@@ -96,7 +102,21 @@ attached (its breakpoints stay in the process).
 
 Home screen, launcher, status bar and apps run (software rendering). Taps,
 edge swipes (bottom: away, top: close) and panning work. UI scaled through the
-`Titan2Elite` target (ppi 500) and mm fonts. Open: launcher grid keeps 4
-columns of N9 width (empty strip on the right), px-sized status bar icons,
-the clock looked stale once (unchecked), XTerm placeholder icons. GPU
+`Titan2Elite` target (ppi 500) and mm fonts. Titan theme overrides in
+`device-overlay/titan2-elite/usr/share/themes/blanco/meegotouch/`:
+- `constants.ini`: N9 px sizes (status/navigation bar heights, spinners,
+  checkbox) as mm, px / 10. The 72px dock cut off the edit-mode toolbar.
+- `meegotouchhome/style/meegotouchhome.css`: 10.4 mm launcher cells for 5
+  columns, 2.0 mm side padding to centre them (Harmattan flows fixed-size
+  cells left-aligned; the N9's 4 x 11.2 mm left an empty strip); 4.0 mm top
+  padding for the camera cutout, 3.0 mm bottom for the rounded corners.
+- `sysuid/style/sysuid.css`: stock blanco plus generated mm sizes for every
+  status indicator (they defaulted to PNG pixel size; `use-icon-size: false`
+  + mm size scales them; 90% of N9 size keeps the battery clear of the
+  camera cutout), and 3 mm insets for the panel's rounded corners.
+  sysuid lays the portrait status bar out at the screen *height* (the N9's X
+  screen is natively landscape), 1200 px here of which 1080 show, so the
+  right padding carries another 6.1 mm.
+`scripts/hide-desktop-entries.sh` adds `NotShowIn=X-MeeGo;` to the xterm and
+python3.x entries. Open: the clock looked stale once (unchecked). GPU
 rendering waits for the kbase CSF Mesa port.

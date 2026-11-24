@@ -8,6 +8,11 @@
  * focus, feed Xwayland's own wl_pointer.enter (and frame) handler for the
  * touched surface first.
  *
+ * With XWL_FULLSCREEN=1, also ask for xdg_toplevel.set_fullscreen on the
+ * rootful window so Lomiri hides its panel. Xwayland's own -fullscreen is
+ * dropped on Mir for lack of wp_viewporter; sending the request ourselves
+ * works as long as -geometry matches the output, so nothing needs scaling.
+ *
  * No libwayland headers needed; build for the host (aarch64):
  *   clang --target=aarch64-linux-gnu -shared -fPIC -O2 -nostdlib \
  *       -o libxwayland-touchfocus.so xwayland_touchfocus.c
@@ -22,6 +27,31 @@ typedef int32_t wl_fixed_t;
 
 extern void *dlsym(void *handle, const char *symbol);
 extern const char *wl_proxy_get_class(struct wl_proxy *proxy);
+extern void wl_proxy_marshal(struct wl_proxy *proxy, uint32_t opcode, ...);
+extern char *getenv(const char *name);
+
+#define XDG_TOPLEVEL_SET_FULLSCREEN 11
+struct wl_array;
+
+struct toplevel_listener {
+    void (*configure)(void *, struct wl_proxy *, int32_t, int32_t,
+                      struct wl_array *);
+    void (*rest[3])(void);   /* close, configure_bounds, wm_capabilities */
+};
+
+static const struct toplevel_listener *tl_orig;
+static struct toplevel_listener tl_wrap;
+
+/* Rootful Xwayland resizes its root window to every configured size. Lomiri
+ * keeps the fullscreen state but briefly configures 1080x1137 (room for its
+ * panel) while focus settles, which made the root bounce and sometimes stay
+ * short. Pass 0x0 ("client's choice") so the root keeps its -geometry. */
+static void tl_configure(void *data, struct wl_proxy *p, int32_t w, int32_t h,
+                         struct wl_array *states)
+{
+    (void)w; (void)h;
+    tl_orig->configure(data, p, 0, 0, states);
+}
 
 struct pointer_listener {
     void (*enter)(void *, struct wl_proxy *, uint32_t, struct wl_proxy *,
@@ -103,6 +133,15 @@ int wl_proxy_add_listener(struct wl_proxy *proxy, void (**impl)(void),
         touch_wrap = *touch_orig;
         touch_wrap.down = touch_down;
         impl = (void (**)(void))&touch_wrap;
+    } else if (cls && !strcmp(cls, "xdg_toplevel")) {
+        const char *fs = getenv("XWL_FULLSCREEN");
+        if (fs && *fs && strcmp(fs, "0")) {
+            wl_proxy_marshal(proxy, XDG_TOPLEVEL_SET_FULLSCREEN, (void *)0);
+            tl_orig = (const struct toplevel_listener *)impl;
+            tl_wrap = *tl_orig;
+            tl_wrap.configure = tl_configure;
+            impl = (void (**)(void))&tl_wrap;
+        }
     }
     return real(proxy, impl, data);
 }

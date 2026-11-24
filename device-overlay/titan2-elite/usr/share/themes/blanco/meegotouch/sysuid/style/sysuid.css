@@ -1,0 +1,558 @@
+@import "volume.css";
+
+MWidgetStyle#StatusBarLandscapeWidget {
+    padding-left: 0.4mm;
+    padding-right: 0.4mm;
+    padding-top: 0.4mm;
+}
+
+MWidgetStyle#StatusBarPortraitWidget {
+    padding-left: 0.4mm;
+    padding-right: 0.4mm;
+    padding-top: 0.4mm;
+}
+
+MWidgetStyle#StatusBarLandscapeWidgetCall {
+    background-image: "meegotouch-statusarea-background-call";
+    padding-left: 0.4mm;
+    padding-right: 0.4mm;
+    padding-top: 0.4mm;
+}
+
+MWidgetStyle#StatusBarPortraitWidgetCall {
+    background-image: "meegotouch-statusarea-background-call";
+    padding-left: 0.4mm;
+    padding-right: 0.4mm;
+    padding-top: 0.4mm;
+}
+
+StatusIndicatorMenuStyle {
+    padding-top: 0;
+    notification-area: false;
+    background-opacity: 0.8;
+    minimum-size: 100% -1;
+    preferred-size: 100% -1;
+    maximum-size: 100% -1;
+}
+
+StatusIndicatorMenuStyle.Landscape {
+    minimum-size: 49.2mm 44.4mm;
+    preferred-size: 49.2mm 44.4mm;
+    maximum-size: 49.2mm 44.4mm;
+}
+
+StatusIndicatorMenu MWidgetSlideAnimationStyle#In.Landscape {
+    origin: "left";
+}
+
+StatusIndicatorMenu MWidgetSlideAnimationStyle#Out.Landscape {
+    origin: "left";
+}
+
+#MenuSceneLayerEffect {
+    background-image: "meegotouch-statusmenu-dimmer";
+}
+
+MSceneManagerStyle {
+    application-menu-animation: "MWidgetSlideAnimation";
+}
+
+ScreenLockWindowStyle {
+    locked-orientation: "portrait";
+    translucent: true;
+}
+
+MApplicationExtensionAreaStyle#StatusIndicatorMenuExtensionArea {
+    padding-left: 0mm;
+    padding-right: 0mm;
+    background-image: ;
+    layout-orientation: vertical;
+    container-mode: false;
+    background-color: $COLOR_INVERTED_BACKGROUND;
+}
+
+MWidgetStyle#StatusIndicatorMenuExtensionAreaWidget {
+    background-image: ;
+}
+
+MWidgetStyle#StatusIndicatorMenuExtensionAreaWidget.Landscape {
+    minimum-size: -1 44.4mm;
+    preferred-size: -1 44.4mm;
+    maximum-size: -1 44.4mm;
+    background-color: $COLOR_INVERTED_BACKGROUND;
+}
+
+MWidgetStyle#StatusIndicatorMenuBottomSeparator.Portrait {
+    background-image: "meegotouch-statusmenu-shadow-horizontal";
+    minimum-size: -1 1.2mm;
+    preferred-size: -1 1.2mm;
+    maximum-size: -1 1.2mm;
+}
+
+MWidgetStyle#StatusIndicatorMenuBottomSeparator.Landscape {
+    minimum-size: -1 0;
+    preferred-size: -1 0;
+    maximum-size: -1 0;
+}
+
+MWidgetStyle#StatusIndicatorMenuRightSeparator.Portrait {
+    minimum-size: 0 -1;
+    preferred-size: 0 -1;
+    maximum-size: 0 -1;
+}
+
+MWidgetStyle#StatusIndicatorMenuRightSeparator.Landscape {
+    background-image: "meegotouch-statusmenu-shadow-vertical";
+    minimum-size: 1.2mm -1;
+    preferred-size: 1.2mm -1;
+    maximum-size: 1.2mm -1;
+}
+
+MPannableWidgetStyle#StatusIndicatorMenuViewport {
+    background-image: ;
+}
+
+MWidgetZoomAnimationStyle#In {
+    opacity-animation-delay: 0;
+    opacity-animation-duration: 500;
+    opacity-animation-easing-curve: overshotbezier;
+
+    scale-animation-duration: 500;
+    scale-animation-easing-curve: overshotbezier;
+
+    delay: 50;
+    scale: 0.25;
+    opacity: 1;
+ 
+    position-animation-distance-factor: 0;
+}
+
+MButtonIconStyle#StatusIndicatorMenuTopRowExtensionButton.Landscape {
+    minimum-size: 54.4mm 8.0mm;
+    preferred-size: 54.4mm 8.0mm;
+    maximum-size: 54.4mm 8.0mm;
+
+    padding-left: 2.6mm;
+}
+
+MButtonIconStyle#StatusIndicatorMenuTopRowExtensionButton.Portrait {
+    minimum-size: 44.8mm 8.0mm;
+    preferred-size: 44.8mm 8.0mm;
+    maximum-size: 44.8mm 8.0mm;
+
+    padding-left: 1.0mm;
+}
+
+/* ---- Titan 2 Elite additions (rest of this file is stock blanco) ----
+ *
+ * Status indicators default to "preferred-size: -1 -1" with use-icon-size,
+ * i.e. the PNG's pixel size, so they did not follow the 500 ppi target the
+ * way the mm-sized clock font does. Give each indicator its N9 size in mm
+ * (N9 px / 10 at 254 ppi) scaled to 90%, so the battery's bottom edge stays
+ * clear of the camera cutout, and let the view scale the image to it.
+ * Generated from base/sysuid/statusarea.css and the blanco icon sizes. */
+
+/* The panel has rounded corners that cut the battery and the clock: keep the
+ * status bar contents 3 mm clear of them.
+ *
+ * sysuid assumes the N9's natively landscape X screen and lays the portrait
+ * status bar out at the screen *height*: 1200 px here, of which the home and
+ * apps show the left 1080. The right padding adds that 120 px (6.1 mm at
+ * 500 ppi) so the clock ends inside the visible part. */
+MWidgetStyle#StatusBarPortraitWidget {
+    padding-left: 3.0mm;
+    padding-right: 9.1mm;
+}
+
+MWidgetStyle#StatusBarPortraitWidgetCall {
+    padding-left: 3.0mm;
+    padding-right: 9.1mm;
+}
+
+MWidgetStyle#StatusBarLandscapeWidget {
+    padding-left: 3.0mm;
+    padding-right: 3.0mm;
+}
+
+MWidgetStyle#StatusBarLandscapeWidgetCall {
+    padding-left: 3.0mm;
+    padding-right: 3.0mm;
+}
+
+StatusIndicatorAnimationStyle:icon {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkSignalStrengthStatusIndicator {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkSignalStrengthStatusIndicatorNoSIM {
+    use-icon-size: false;
+    minimum-size: 2.34mm 1.8mm;
+    preferred-size: 2.34mm 1.8mm;
+    maximum-size: 2.34mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkSignalStrengthStatusIndicatorNoNetwork {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkSignalStrengthStatusIndicatorOffline {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicator2G {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicator25G {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicator3G {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicator35G {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicator2GActive {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicator25GActive {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicator3GActive {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicator35GActive {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicator2GConnecting {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicator25GConnecting {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicator3GConnecting {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicator35GConnecting {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicatorWLAN2GActive {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicatorWLAN25GActive {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicatorWLAN3GActive {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicatorWLAN35GActive {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicatorWLAN {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicatorWLANActive {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicatorWLANConnecting {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicatorWLANAdhoc2GActive {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicatorWLANAdhoc25GActive {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicatorWLANAdhoc3GActive {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicatorWLANAdhoc35GActive {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicatorWLANAdhoc {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicatorWLANAdhocActive {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PhoneNetworkTypeStatusIndicatorWLANAdhocConnecting {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#BatteryStatusIndicatorLevel {
+    use-icon-size: false;
+    minimum-size: 2.79mm 1.8mm;
+    preferred-size: 2.79mm 1.8mm;
+    maximum-size: 2.79mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#BatteryStatusIndicatorCharging {
+    use-icon-size: false;
+    minimum-size: 2.79mm 1.8mm;
+    preferred-size: 2.79mm 1.8mm;
+    maximum-size: 2.79mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#BatteryStatusIndicatorPowerSave {
+    use-icon-size: false;
+    minimum-size: 3.24mm 1.8mm;
+    preferred-size: 3.24mm 1.8mm;
+    maximum-size: 3.24mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#BatteryStatusIndicatorPowerSaveCharging {
+    use-icon-size: false;
+    minimum-size: 3.24mm 1.8mm;
+    preferred-size: 3.24mm 1.8mm;
+    maximum-size: 3.24mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#AlarmStatusIndicatorSet {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#ShortDistanceNetworkStatusIndicatorBluetoothOn {
+    use-icon-size: false;
+    minimum-size: 1.17mm 1.8mm;
+    preferred-size: 1.17mm 1.8mm;
+    maximum-size: 1.17mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#ShortDistanceNetworkStatusIndicatorBluetoothActive {
+    use-icon-size: false;
+    minimum-size: 1.17mm 1.8mm;
+    preferred-size: 1.17mm 1.8mm;
+    maximum-size: 1.17mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#ShortDistanceNetworkStatusIndicatorNfcActive {
+    use-icon-size: false;
+    minimum-size: 2.34mm 1.8mm;
+    preferred-size: 2.34mm 1.8mm;
+    maximum-size: 2.34mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#CallStatusIndicatorRinging {
+    use-icon-size: false;
+    minimum-size: 1.44mm 1.8mm;
+    preferred-size: 1.44mm 1.8mm;
+    maximum-size: 1.44mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#CallStatusIndicatorOngoing {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#TetheringStatusIndicatorSet {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#ProfileStatusIndicatorSilent {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#ProfileStatusIndicatorBeep {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PresenceStatusIndicatorAvailable {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PresenceStatusIndicatorBusy {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#PresenceStatusIndicatorConnecting {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#GPSStatusIndicatorOn {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#GPSStatusIndicatorSearch {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#TransferStatusIndicatorLive {
+    use-icon-size: false;
+    minimum-size: 1.44mm 1.8mm;
+    preferred-size: 1.44mm 1.8mm;
+    maximum-size: 1.44mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#TransferStatusIndicatorFail {
+    use-icon-size: false;
+    minimum-size: 1.44mm 1.8mm;
+    preferred-size: 1.44mm 1.8mm;
+    maximum-size: 1.44mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#TransferStatusIndicatorPending {
+    use-icon-size: false;
+    minimum-size: 1.44mm 1.8mm;
+    preferred-size: 1.44mm 1.8mm;
+    maximum-size: 1.44mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#CallForwardingStatusIndicatorSet {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}
+
+StatusIndicatorIconStyle#DLNAStatusIndicatorSet {
+    use-icon-size: false;
+    minimum-size: 1.8mm 1.8mm;
+    preferred-size: 1.8mm 1.8mm;
+    maximum-size: 1.8mm 1.8mm;
+}

@@ -5,7 +5,7 @@
 
 R=${MEEGO_ROOT:-$HOME/meego}
 N=${MEEGO_DISPLAY_NUM:-1}
-GEOM=${MEEGO_GEOMETRY:-1080x1137}
+GEOM=${MEEGO_GEOMETRY:-1080x1200}
 LOG=${MEEGO_LOG:-$HOME/.cache/meego}
 # The container's /tmp lives here so the per-daemon logs stay readable.
 rm -rf "$LOG/tmp"
@@ -25,8 +25,13 @@ TF=$(dirname "$(readlink -f "$0")")/libxwayland-touchfocus.so
 [ -f "$TF" ] && XWL_PRELOAD="${LD_PRELOAD:+$LD_PRELOAD:}$TF" || XWL_PRELOAD=$LD_PRELOAD
 
 # :0 belongs to Mir's own rootless Xwayland; keep ours separate. Mir has no
-# wp_viewporter, so -fullscreen is ignored: size the window to what Lomiri
-# leaves below its 63px panel.
+# wp_viewporter, so Xwayland drops -fullscreen; the shim sends
+# xdg_toplevel.set_fullscreen itself (XWL_FULLSCREEN), which hides Lomiri's
+# panel, and -geometry matches the panel so nothing has to scale.
+# MEEGO_FULLSCREEN=0 with MEEGO_GEOMETRY=1080x1137 (the area below Lomiri's
+# 63px panel) gives the old windowed mode; the Titan2Elite target's Y must
+# match the height.
+export XWL_FULLSCREEN=${MEEGO_FULLSCREEN:-1}
 rm -f /tmp/.X11-unix/X$N /tmp/.X$N-lock
 # MEEGO_TRACE=1: log the Wayland input Xwayland receives (wayland-input.log)
 # and the X events each MeeGo process gets (tmp/xevent-trace.<pid>.log).

@@ -271,6 +271,11 @@ actions:
       - mesa-utils
       - procps
 
+  # Keep the xterm and python3.x desktop entries off the MeeGo launcher.
+  - action: run
+    chroot: true
+    script: scripts/hide-desktop-entries.sh
+
   # MeeGo session launcher (dbus/gconf/mthemedaemon/mcompositor/meegotouchhome),
   # invoked from root's .xinitrc by setup-x11.sh.
   - action: overlay
