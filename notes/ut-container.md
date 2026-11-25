@@ -153,8 +153,16 @@ software as before.
   as stale cache lines. Panfrost now brackets direct maps of kbase imports
   with `DMA_BUF_IOCTL_SYNC`. X screenshots (glamor readback through the same
   cached mapping) never showed it; only the GPU side did.
-- `MEEGO_GPU=full`: sysuid exits on start (`EGL_KHR_lock_surface2 not
-  found`), so there is no status bar; use `comp` for now.
+- `MEEGO_GPU=full` works (2026-11-26): Qt's meego graphicssystem needs
+  `EGL_KHR_lock_surface2` for live pixmaps (sysuid's shared status bar);
+  Mesa has none, sysuid exited. `src/egl-locksurface`
+  (`/usr/lib/libegllocksurface.so`, preloaded in `full` only) advertises it
+  and emulates a lock with XGetImage/XPutImage on the pixmap. Home, sysuid,
+  apps and mcompositor all render on the GPU there.
+- `MEEGO_HOME_GL=1` with `comp`: meegotouchhome on GL, other clients raster.
+  A raster home reads every switcher thumbnail back with XGetImage (thousands
+  of glamor readbacks per second, each stalling the GPU); GL home textures
+  them.
 - Animations hold an X server grab, so X screenshots miss them. Debugging:
   `MEEGO_MC_PRELOAD=/usr/lib/libswapdump.so` (`src/gl-swapdump`) dumps
   mcompositor's frames and GL state; `scripts/anim-probe.py` taps, drags

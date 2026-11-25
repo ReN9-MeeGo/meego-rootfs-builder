@@ -31,6 +31,8 @@ fi
 # MEEGO_COMP_ARGS overrides the compositor's profile alone, e.g. a GL
 # mcompositor (-nohung) over software clients.
 COMP_ARGS="${MEEGO_COMP_ARGS:-$COMP_ARGS}"
+# MEEGO_HOME_ARGS likewise overrides the home screen's profile alone.
+HOME_ARGS="${MEEGO_HOME_ARGS:-$HOME_ARGS}"
 
 log() { echo "meego-session: $*"; }
 

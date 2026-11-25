@@ -73,7 +73,7 @@ bwrap --unshare-user --uid 1000 --gid 1000 \
     --bind "$R" / --bind "$LOG/tmp" /tmp --bind /tmp/.X11-unix /tmp/.X11-unix \
     --dev /dev $BWRAP_GPU --proc /proc --ro-bind /sys /sys \
     --clearenv --setenv DISPLAY :$N --setenv HOME /home/user \
-    --setenv USER user --setenv LANG C.UTF-8 --setenv MEEGO_TRACE "$MEEGO_TRACE" --setenv MEEGO_GPU "$MEEGO_GPU" --setenv MEEGO_MC_PRELOAD "$MEEGO_MC_PRELOAD" \
+    --setenv USER user --setenv LANG C.UTF-8 --setenv MEEGO_TRACE "$MEEGO_TRACE" --setenv MEEGO_GPU "$MEEGO_GPU" --setenv MEEGO_MC_PRELOAD "$MEEGO_MC_PRELOAD" --setenv MEEGO_HOME_GL "$MEEGO_HOME_GL" \
     --setenv TZ "$(readlink -f /etc/localtime | sed 's|.*/zoneinfo/||')" \
     --setenv PATH /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     -- /usr/bin/meego-session-ut "$@" 2>&1 | tee "$LOG/session.log"

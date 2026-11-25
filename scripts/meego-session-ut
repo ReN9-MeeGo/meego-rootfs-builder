@@ -11,6 +11,10 @@ full|comp)
     M=/opt/mesa-kbase-csf/lib
     export LD_LIBRARY_PATH=$M LIBGL_DRIVERS_PATH=$M/dri EGL_PLATFORM=x11
     [ "$MEEGO_GPU" = comp ] && export MEEGO_SOFTWARE=1 MEEGO_COMP_ARGS=-nohung
+    # MEEGO_HOME_GL=1 (comp only): meegotouchhome on GL too, so the switcher
+    # textures window thumbnails instead of reading them back with XGetImage.
+    [ "$MEEGO_GPU" = comp ] && [ -n "$MEEGO_HOME_GL" ] &&
+        export MEEGO_HOME_ARGS="-graphicssystem meego -fixed-orientation 0"
     ;;
 *)
     export MEEGO_SOFTWARE=1 ;;
@@ -42,7 +46,10 @@ TS=$(x11-input-devices.py "$DISPLAY" | sed -n 's/^[0-9]* [0-9]* \(xwayland-touch
 # sees.
 PRELOAD=
 TRACE=; [ -n "$MEEGO_TRACE" ] && TRACE="/usr/lib/libxeventtrace.so /usr/lib/libqeventtrace.so"
-for h in /usr/lib/libcredsstub.so /usr/lib/libstrncmphook.so $TRACE /usr/lib/libxi2touchabs.so; do
+# MEEGO_GPU=full: Qt's meego graphicssystem needs EGL_KHR_lock_surface2 for
+# live pixmaps (sysuid's shared status bar); src/egl-locksurface emulates it.
+GLHOOK=; [ "$MEEGO_GPU" = full ] && GLHOOK=/usr/lib/libegllocksurface.so
+for h in /usr/lib/libcredsstub.so /usr/lib/libstrncmphook.so $TRACE /usr/lib/libxi2touchabs.so $GLHOOK; do
     [ -f "$h" ] && PRELOAD="${PRELOAD:+$PRELOAD:}$h"
 done
 [ -n "$PRELOAD" ] && export LD_PRELOAD="$PRELOAD"
