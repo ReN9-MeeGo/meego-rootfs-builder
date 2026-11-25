@@ -162,9 +162,8 @@ software as before.
 - Known gaps: `card0` dumb-buffer dma-bufs cannot be CPU-mapped (vendor
   mediatek-drm refuses mmap), so `glReadPixels` on a GPU window fails; the
   last frame of each animation reads back black (possible one-frame flash,
-  unchecked); apps show no status bar of their own
-  (MStatusBarView paints sysuid's shared pixmap with QPainter, so not a GPU
-  issue; same in software mode).
+  unchecked). Apps do show the status bar; Documents has none because it
+  runs fullscreen.
 
 ## Status
 
