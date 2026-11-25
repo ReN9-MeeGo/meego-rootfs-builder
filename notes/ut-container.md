@@ -185,6 +185,10 @@ edge swipes (bottom: away, top: close) and panning work. UI scaled through the
   columns, 2.0 mm side padding to centre them (Harmattan flows fixed-size
   cells left-aligned; the N9's 4 x 11.2 mm left an empty strip); 4.0 mm top
   padding for the camera cutout, 3.0 mm bottom for the rounded corners.
+  Switcher thumbnails sized in px to the screen's aspect (1080 x 1131 after
+  the cropped status bar): detail 2 x 2 page of 486 x 509, overview 3 x 3 of
+  320 x 335, edge to edge. Stock N9 sizes stretched apps to 0.59 of their
+  width. Theme mm come out at ~484 ppi here, hence px.
 - `sysuid/style/sysuid.css`: stock blanco plus generated mm sizes for every
   status indicator (they defaulted to PNG pixel size; `use-icon-size: false`
   + mm size scales them; 90% of N9 size keeps the battery clear of the

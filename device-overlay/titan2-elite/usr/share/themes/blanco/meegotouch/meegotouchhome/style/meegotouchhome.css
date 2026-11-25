@@ -34,3 +34,53 @@ MWidgetStyle#SwipeLauncherPannedWidget {
     padding-top: 4.0mm;
     padding-bottom: 3.0mm;
 }
+
+/* Switcher. Stock thumbnails are N9-shaped (detail 21.6 x 36.8 mm, overview
+ * 13.8 x 23.5 mm = 480 x (854 - status bar) scaled), and the window image is
+ * stretched to fill them, so on this near-square panel apps came out squashed
+ * to 0.59 of their width, in a left-aligned 2-column grid that left 1/6 of
+ * the width and 1/3 of the height empty. As on the N9, the detail view should
+ * show a 2 x 2 page and the overview a 3 x 3 one, edge to edge.
+ *
+ * Sizes are in px: they are fractions of the 1080 px panel, and theme mm come
+ * out at ~484 ppi here (not the target's 500), so mm would not fit exactly.
+ * Thumbnail aspect = window minus the cropped status bar (cropping-top,
+ * 3.6 mm = 69 px): 1080 x 1131 = 0.955.
+ *   detail:   36 + 486 + 36 + 486 + 36 = 1080, height 486 / 0.955 = 509
+ *   overview: 32 + 320 + 28 + 320 + 28 + 320 + 32 = 1080, height 335
+ * The stock top margin (2.4 mm) left 16 px under the status bar and 57 px
+ * below the 2 x 2 page. With 56 px the gaps measure 36 / 38 px (detail)
+ * and 26 / 41 px (3 x 3 overview). The overview is selected by pinch or by
+ * GConf /desktop/meego/switcher/mode = overview (default detail_view). */
+
+SwipeSwitcherButtonStyle#SwipeDetailviewButton.Portrait {
+    minimum-size: 486px 509px;
+    preferred-size: 486px 509px;
+    maximum-size: 486px 509px;
+    icon-size: 486px 509px;
+}
+
+SwipeSwitcherButtonStyle#SwipeOverviewButton.Portrait {
+    minimum-size: 320px 335px;
+    preferred-size: 320px 335px;
+    maximum-size: 320px 335px;
+    icon-size: 320px 335px;
+}
+
+MAbstractLayoutPolicyStyle#SwitcherDetailviewPolicy.Portrait {
+    margin-left: 36px;
+    margin-right: 36px;
+    margin-top: 56px;
+    margin-bottom: 36px;
+    horizontal-spacing: 36px;
+    vertical-spacing: 36px;
+}
+
+MAbstractLayoutPolicyStyle#SwitcherOverviewPolicy.Portrait {
+    margin-left: 32px;
+    margin-right: 32px;
+    margin-top: 56px;
+    margin-bottom: 32px;
+    horizontal-spacing: 28px;
+    vertical-spacing: 28px;
+}
