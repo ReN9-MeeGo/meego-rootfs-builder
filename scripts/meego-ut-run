@@ -32,14 +32,30 @@ TF=$(dirname "$(readlink -f "$0")")/libxwayland-touchfocus.so
 # 63px panel) gives the old windowed mode; the Titan2Elite target's Y must
 # match the height.
 export XWL_FULLSCREEN=${MEEGO_FULLSCREEN:-1}
+
+# MEEGO_GPU=comp|full: GPU rendering through the kbase Panfrost Mesa. UT's
+# Xwayland only does -shm (Mir offers no dmabuf), so this runs our patched
+# one: glamor on card0 -> kmsro -> /dev/mali0, window buffers from hybris
+# gralloc posted over android_wlegl, DRI3 for the MeeGo clients.
+# comp = GL mcompositor only (real swipe animations), full = device GL profile.
+XWL=Xwayland
+XWL_ARGS=-shm
+BWRAP_GPU=
+if [ -n "$MEEGO_GPU" ]; then
+    MESA=${MEEGO_MESA:-$HOME/mesa-kbase-csf}/lib
+    XWL=${MEEGO_XWAYLAND:-$HOME/Xwayland-kbase}
+    XWL_ARGS=
+    export LD_LIBRARY_PATH=$MESA GBM_BACKENDS_PATH=$MESA/gbm XWAYLAND_GLAMOR_GLES=1
+    BWRAP_GPU="--dev-bind /dev/mali0 /dev/mali0 --dev-bind /dev/dri /dev/dri"
+fi
 rm -f /tmp/.X11-unix/X$N /tmp/.X$N-lock
 # MEEGO_TRACE=1: log the Wayland input Xwayland receives (wayland-input.log)
 # and the X events each MeeGo process gets (tmp/xevent-trace.<pid>.log).
 if [ -n "$MEEGO_TRACE" ]; then
-    LD_PRELOAD=$XWL_PRELOAD WAYLAND_DEBUG=client Xwayland :$N -geometry "$GEOM" -shm -noreset -nolisten tcp 2>&1 |
+    LD_PRELOAD=$XWL_PRELOAD WAYLAND_DEBUG=client "$XWL" :$N -geometry "$GEOM" $XWL_ARGS -noreset -nolisten tcp 2>&1 |
         grep --line-buffered -E "wl_touch|wl_pointer|wl_keyboard@[0-9]+\.(enter|leave)" > "$LOG/wayland-input.log" &
 else
-    LD_PRELOAD=$XWL_PRELOAD Xwayland :$N -geometry "$GEOM" -shm -noreset -nolisten tcp > "$LOG/xwayland.log" 2>&1 &
+    LD_PRELOAD=$XWL_PRELOAD "$XWL" :$N -geometry "$GEOM" $XWL_ARGS -noreset -nolisten tcp > "$LOG/xwayland.log" 2>&1 &
 fi
 XPID=$!
 trap 'kill $XPID 2>/dev/null' EXIT INT TERM
@@ -55,9 +71,9 @@ done
 # uid 1000 is "user" in the rootfs; dbus refuses to start without a passwd entry.
 bwrap --unshare-user --uid 1000 --gid 1000 \
     --bind "$R" / --bind "$LOG/tmp" /tmp --bind /tmp/.X11-unix /tmp/.X11-unix \
-    --dev /dev --proc /proc --ro-bind /sys /sys \
+    --dev /dev $BWRAP_GPU --proc /proc --ro-bind /sys /sys \
     --clearenv --setenv DISPLAY :$N --setenv HOME /home/user \
-    --setenv USER user --setenv LANG C.UTF-8 --setenv MEEGO_TRACE "$MEEGO_TRACE" \
+    --setenv USER user --setenv LANG C.UTF-8 --setenv MEEGO_TRACE "$MEEGO_TRACE" --setenv MEEGO_GPU "$MEEGO_GPU" --setenv MEEGO_MC_PRELOAD "$MEEGO_MC_PRELOAD" \
     --setenv TZ "$(readlink -f /etc/localtime | sed 's|.*/zoneinfo/||')" \
     --setenv PATH /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     -- /usr/bin/meego-session-ut "$@" 2>&1 | tee "$LOG/session.log"

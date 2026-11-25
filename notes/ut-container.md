@@ -98,6 +98,57 @@ bookworm debs) can attach from the host with
 `nsenter -t <pid> -U -m --preserve-credentials`; never kill it with -9 while
 attached (its breakpoints stay in the process).
 
+## GPU (kbase Panfrost Mesa)
+
+`MEEGO_GPU=comp` (GL mcompositor, raster apps) or `MEEGO_GPU=full` (device
+GL profile) in the environment of `meego-ut-run` (e.g.
+`systemd-run --user --unit=meego --collect --setenv=MEEGO_GPU=comp ~/meego-ut-run`)
+renders on the Mali-G615 through the Panfrost-on-kbase Mesa (buildvm
+`~/UT/mesa/mesa-csf`, branch `kbase-csf-26.3`). Without it, everything stays
+software as before.
+
+- Lomiri offers only `android_wlegl` and `wl_shm`, so UT's Xwayland (`-shm`)
+  has no glamor and no DRI3, and mcompositor's texture-from-pixmap
+  (`EGL_KHR_image_pixmap` over DRI3) cannot work. GPU mode runs our patched
+  Xwayland 23.2.6 instead (`~/Xwayland-kbase`; patch
+  `buildvm:~/UT/mesa/patches/xwayland-23.2.6-glamor-wlegl-kbase.patch`, from
+  the Q25 work): glamor on GBM on `card0` (mediatek-drm, kmsro) rendering on
+  `/dev/mali0`, window buffers allocated from hybris gralloc and posted with
+  `android_wlegl`. It runs on the host with `LD_LIBRARY_PATH=~/mesa-kbase-csf/lib`
+  (aarch64 Mesa); the container gets `/dev/mali0` and `/dev/dri` and the armhf
+  Mesa in `/opt/mesa-kbase-csf`.
+- Lomiri on 26.04 rejects `DESKTOP_FILE_HINT=lomiri` ("desktop file could not
+  be found"); Xwayland runs without it.
+- Mesa fixes this needed (on top of the kbase-g57 ports): dma-buf caps on
+  kbase (else GBM import is ENOSYS and GBM silently falls back to software);
+  frame finish before present (no implicit sync); CPU maps of imports through
+  the exporter (the kbase mapping SIGBUSes); re-export of imported dma-bufs
+  (every Xwayland pixmap is an imported gralloc buffer, DRI3
+  BuffersFromPixmap needs it back); `card0` has no render node, which made EGL
+  treat it as a PRIME GPU and drop `EGL_KHR_image_pixmap`.
+- **mcompositor bug** behind the black swipe/minimise animations:
+  `MGLResourceManager::initVertices()` sets the `matProj` uniform only on the
+  built-in shaders; effect programs from `installPixelShader()` (the desktop
+  dim effect the swipe extension applies) keep an all-zero matrix and draw
+  nothing. `src/mcompositor-matproj` (`/usr/lib/libmcompositormatproj.so`,
+  preloaded into a GL mcompositor by `meego-session`) sets the same projection
+  when such a program is used.
+- Qt's MeeGo shader-binary cache lives in host SysV shared memory (bwrap
+  does not unshare IPC) and is keyed by source only: after switching profiles
+  or drivers, `ipcrm -M 0x513b8a7a` with the session stopped, or shaders link
+  empty ("no shaders attached").
+- `MEEGO_GPU=full`: sysuid exits on start (`EGL_KHR_lock_surface2 not
+  found`), so there is no status bar; use `comp` for now.
+- Animations hold an X server grab, so X screenshots miss them. Debugging:
+  `MEEGO_MC_PRELOAD=/usr/lib/libswapdump.so` (`src/gl-swapdump`) dumps
+  mcompositor's frames and GL state; `scripts/anim-probe.py` taps, drags
+  (XTest; the swipe plugin accepts it) and minimises without a finger.
+- Known gaps: `card0` dumb-buffer dma-bufs cannot be CPU-mapped (vendor
+  mediatek-drm refuses mmap), so `glReadPixels` on a GPU window fails; the
+  last frame of each animation reads back black (possible one-frame flash,
+  unchecked); the icon-press fade once showed striped garbage (before the
+  pixmap fixes, unchecked since).
+
 ## Status
 
 Home screen, launcher, status bar and apps run (software rendering). Taps,
@@ -119,4 +170,5 @@ edge swipes (bottom: away, top: close) and panning work. UI scaled through the
   right padding carries another 6.1 mm.
 `scripts/hide-desktop-entries.sh` adds `NotShowIn=X-MeeGo;` to the xterm and
 python3.x entries. Open: the clock looked stale once (unchecked). GPU
-rendering waits for the kbase CSF Mesa port.
+rendering: see below; with `MEEGO_GPU=comp` the launch, minimise and swipe
+animations show live windows.

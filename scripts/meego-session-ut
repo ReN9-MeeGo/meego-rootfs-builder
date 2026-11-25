@@ -1,10 +1,20 @@
 #!/bin/sh
 # MeeGo session inside the bubblewrap container on Ubuntu Touch (see
-# meego-ut-run). Software rendering until Mesa drives the Mali through kbase.
+# meego-ut-run). Software rendering by default; MEEGO_GPU=comp gives a GL
+# mcompositor (live swipe animations) over raster apps, MEEGO_GPU=full the
+# device GL profile, both on the kbase Panfrost Mesa in /opt/mesa-kbase-csf.
 
 export XDG_RUNTIME_DIR=/tmp/xdg
 mkdir -p -m 700 "$XDG_RUNTIME_DIR"
-export MEEGO_SOFTWARE=1
+case "$MEEGO_GPU" in
+full|comp)
+    M=/opt/mesa-kbase-csf/lib
+    export LD_LIBRARY_PATH=$M LIBGL_DRIVERS_PATH=$M/dri EGL_PLATFORM=x11
+    [ "$MEEGO_GPU" = comp ] && export MEEGO_SOFTWARE=1 MEEGO_COMP_ARGS=-nohung
+    ;;
+*)
+    export MEEGO_SOFTWARE=1 ;;
+esac
 # Missing Harmattan services (mce, bme, ...) trip libdbus assertions; warn, do
 # not abort.
 export DBUS_FATAL_WARNINGS=0

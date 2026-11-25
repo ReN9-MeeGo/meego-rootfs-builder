@@ -28,6 +28,9 @@ if [ -n "${MEEGO_SOFTWARE:-}" ]; then
 else
     export QT_GRAPHICSSYSTEM=native;  COMP_ARGS="-nohung";    HOME_ARGS="-remote-theme -graphicssystem meego -fixed-orientation 0";  SYSUID_ARGS="-graphicssystem meego"
 fi
+# MEEGO_COMP_ARGS overrides the compositor's profile alone, e.g. a GL
+# mcompositor (-nohung) over software clients.
+COMP_ARGS="${MEEGO_COMP_ARGS:-$COMP_ARGS}"
 
 log() { echo "meego-session: $*"; }
 
@@ -93,6 +96,21 @@ case "${1:-start}" in
         *) MC_PRELOAD=${LD_PRELOAD:+$LD_PRELOAD:}/usr/lib/libstrncmphook.so ;;
         esac
         [ -n "$TS_NAME" ] && MC_ENV="LD_PRELOAD=$MC_PRELOAD TOUCHSCREEN_DEVICE_NAME=$TS_NAME"
+    fi
+    # GL mcompositor sets its projection only on its built-in shaders, so
+    # effect shaders (desktop dimming during launch/minimise/swipe) draw
+    # nothing and those animations go black; libmcompositormatproj sets it
+    # (src/mcompositor-matproj).
+    # MEEGO_MC_PRELOAD: extra libraries for mcompositor only (debugging, e.g.
+    # /usr/lib/libswapdump.so to dump the frames it presents).
+    MC_EXTRA=${MEEGO_MC_PRELOAD:-}
+    case " $COMP_ARGS " in
+    *" -software "*) ;;
+    *) [ -f /usr/lib/libmcompositormatproj.so ] &&
+           MC_EXTRA="/usr/lib/libmcompositormatproj.so${MC_EXTRA:+:$MC_EXTRA}" ;;
+    esac
+    if [ -n "$MC_EXTRA" ]; then
+        MC_ENV="$MC_ENV LD_PRELOAD=$(echo "${MC_PRELOAD:-$LD_PRELOAD}:$MC_EXTRA" | sed 's/^://')"
     fi
     start_bg mcompositor /tmp/mcompositor.pid /usr/bin/env $MC_ENV /usr/bin/mcompositor $COMP_ARGS
     sleep 3
