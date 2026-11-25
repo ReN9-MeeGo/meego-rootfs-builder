@@ -132,7 +132,16 @@ software as before.
   dim effect the swipe extension applies) keep an all-zero matrix and draw
   nothing. `src/mcompositor-matproj` (`/usr/lib/libmcompositormatproj.so`,
   preloaded into a GL mcompositor by `meego-session`) sets the same projection
-  when such a program is used.
+  when such a program is used. The installed libmcompositor (1.1.35-1+0m8)
+  has the same code (checked in the disassembly). It presumably worked on the
+  N9 because every program shares one vertex shader object and SGX-era
+  drivers kept uniform values with the shader, not per program (unverified).
+- Client pixmaps (`XCreatePixmap`, e.g. sysuid's shared status bar pixmap)
+  were glamor textures without a gbm bo, so DRI3 could not export them and
+  mcompositor's status bar texture failed: no status bar in animations. The
+  Xwayland patch now moves such a pixmap into a gbm/gralloc one on first
+  export (like Xorg's `glamor_make_pixmap_exportable`) and finishes glamor
+  rendering before handing out fds.
 - Qt's MeeGo shader-binary cache lives in host SysV shared memory (bwrap
   does not unshare IPC) and is keyed by source only: after switching profiles
   or drivers, `ipcrm -M 0x513b8a7a` with the session stopped, or shaders link
@@ -147,7 +156,9 @@ software as before.
   mediatek-drm refuses mmap), so `glReadPixels` on a GPU window fails; the
   last frame of each animation reads back black (possible one-frame flash,
   unchecked); the icon-press fade once showed striped garbage (before the
-  pixmap fixes, unchecked since).
+  pixmap fixes, unchecked since); apps show no status bar of their own
+  (MStatusBarView paints sysuid's shared pixmap with QPainter, so not a GPU
+  issue; same in software mode).
 
 ## Status
 
