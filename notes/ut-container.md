@@ -146,6 +146,13 @@ software as before.
   does not unshare IPC) and is keyed by source only: after switching profiles
   or drivers, `ipcrm -M 0x513b8a7a` with the session stopped, or shaders link
   empty ("no shaders attached").
+- Corrupted icons / list entries on tap-and-hold (fixed, Mesa 74a4d024254): the
+  Mali here is not IO coherent and gralloc's dma-bufs are CPU-cached; kbase
+  maps an import for the GPU once at import time with no cache maintenance,
+  so glamor's small CPU uploads (pressed states) reached Lomiri/mcompositor
+  as stale cache lines. Panfrost now brackets direct maps of kbase imports
+  with `DMA_BUF_IOCTL_SYNC`. X screenshots (glamor readback through the same
+  cached mapping) never showed it; only the GPU side did.
 - `MEEGO_GPU=full`: sysuid exits on start (`EGL_KHR_lock_surface2 not
   found`), so there is no status bar; use `comp` for now.
 - Animations hold an X server grab, so X screenshots miss them. Debugging:
@@ -155,8 +162,7 @@ software as before.
 - Known gaps: `card0` dumb-buffer dma-bufs cannot be CPU-mapped (vendor
   mediatek-drm refuses mmap), so `glReadPixels` on a GPU window fails; the
   last frame of each animation reads back black (possible one-frame flash,
-  unchecked); the icon-press fade once showed striped garbage (before the
-  pixmap fixes, unchecked since); apps show no status bar of their own
+  unchecked); apps show no status bar of their own
   (MStatusBarView paints sysuid's shared pixmap with QPainter, so not a GPU
   issue; same in software mode).
 
