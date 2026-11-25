@@ -18,18 +18,18 @@
 DRM_HOOK=/usr/lib/arm-linux-gnueabihf/libdrm_cursor_hook.so
 XLOG=/var/log/Xorg-meego.log
 
-# The kbase Mesa build gives Xorg glamor on Panfrost (accelerated 2D/XRender).
-# Session clients must stay software for now: the kbase winsys cannot share
-# window buffers with X — DRI3 prime export from the kbase fd is ENOTTY and
-# DRI2 flink import hits the WINSYS_HANDLE_TYPE_FD assert in pan_resource.c —
-# so EGL clients (mcompositor -nohung, -graphicssystem meego) render black or
-# crash until that is fixed in Mesa.
+# The kbase Mesa build gives Xorg glamor and DRI3 clients GL on Panfrost.
+# Client window buffers are KMS dumb buffers (kmsro), so they share with X.
+# vblank_mode=0: the command-mode DSI panel only ticks vblank when a frame is
+# pushed, so vsynced swaps stall at 1 FPS; MeeGo repaints are damage-driven.
 MESA=/opt/mesa-kbase/lib/arm-linux-gnueabihf
 if [ -d "$MESA/dri" ]; then
     export LD_LIBRARY_PATH="$MESA${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
     export LIBGL_DRIVERS_PATH="$MESA/dri"
+    export vblank_mode=0
+else
+    export MEEGO_SOFTWARE=1
 fi
-export MEEGO_SOFTWARE=1
 
 export DISPLAY="${DISPLAY:-:0}"
 export HOME="${HOME:-/root}"
