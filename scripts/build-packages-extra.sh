@@ -51,6 +51,11 @@ mkshim tzdata-calendar         all   "2012b.meego1+0m8" "tzdata"
 # invoker, so it must be shimmed not dropped). No maintainer scripts -> inert.
 mkshim aegis-install           armhf "1.3.23+0m8" "" "Inert shim — aegis excluded (no dpkg-divert)"
 mkshim aegis-enabler           armhf "0.0.32+0m8" "" "Inert shim — aegis excluded (no validator-init)"
+# Harmattan's GConf 2.16 client can't talk to Debian's gconfd, and its
+# /usr/lib/libgconf-2.so.4 wins over Debian's for every binary with RPATH
+# /usr/lib (call-ui, call-history): they then miss /meegotouch/target/name and
+# fall back to the N9 Default target. Same version, so it replaces the DFL deb.
+mkshim libgconf2-6             armhf "2.16.0-2osso22+0m6" "libgconf-2-4" "Shim — Harmattan GConf client replaced by Debian libgconf-2-4"
 
 # applauncherd metapackage ships ONLY directories, so dpkg "disappears" it under
 # force-overwrite (all its dirs owned by other packages). Harmless until an app
