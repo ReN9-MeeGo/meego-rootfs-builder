@@ -204,6 +204,34 @@ from DFL61 `libbmeipc.so.0`, `bme_RX-71`, `bmestat`, `battery-1.so` and
   `com.nokia.bme.signal` D-Bus signals, which the shim does not emit (mce
   does not run in the container).
 
+## Orientation (N9 angles on a portrait-native panel)
+
+libmeegotouch handles portrait-native targets: `MDeviceProfile::orientationFromAngle`
+calls angle 0 portrait when the target is taller than wide (Titan2Elite
+1080x1200, ZinwaQ25 720x721; Harmattan's 0.25.9 binary matches the source).
+Harmattan apps don't: call-history, call-ui, messaging-ui, sysuid, mdecorator
+and libmeegotouchhome call `MWindow::setOrientationAngle(M::Angle270)` to mean
+"portrait", which is landscape here, so they came up sideways.
+`src/morientation-compat` (`/usr/lib/libmorientationcompat.so`, preloaded by
+`meego-session-ut` and `meego-session-device`) treats angles set from outside
+libmeegotouchcore as N9 angles and turns them +90 when the profile's angle 0
+is portrait; on landscape-native targets it does nothing. libmeegotouchcore's
+own tracker already speaks device angles, so its calls pass through.
+`MORIENTATION_COMPAT_DEBUG=1` logs every call with its caller. On the Q25,
+`setup-orientation-device.sh`'s `-fixed-orientation 0` agrees with it and may
+now be redundant (untested there); it never reached D-Bus-started apps.
+
+- **Two `libgconf-2.so.4`.** Harmattan's `libgconf2-6` (GConf 2.16 client)
+  can't talk to Debian's gconfd. Binaries with `RPATH /usr/lib` (call-ui,
+  call-history) load it whenever applauncherd hasn't already mapped Debian's,
+  read no `/meegotouch/target/name` and fall back to the N9 `Default` target
+  (854x480, landscape). `packages-extra` now has a same-version
+  `libgconf2-6` shim depending on `libgconf-2-4`.
+- Verified 2026-11-26: Phone, call-ui and sysuid windows all at angle 0, the
+  dialer upright and full screen. Open: in `MEEGO_GPU=full` the dialer's
+  keypad glyphs are corrupted and the call button is missing (fine in
+  software mode).
+
 ## Telephony (telepathy-ring on the host's ofono)
 
 Harmattan's own telepathy-ring talks to Nokia's closed CSD over ISI, so it

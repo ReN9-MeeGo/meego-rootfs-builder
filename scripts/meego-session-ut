@@ -53,12 +53,14 @@ TS=$(x11-input-devices.py "$DISPLAY" | sed -n 's/^[0-9]* [0-9]* \(xwayland-touch
 # to the swipe extension and to Qt (src/xi2-touch-abs). MEEGO_TRACE=1 adds the
 # X and Qt event tracers (src/xevent-trace), before it so they log what MeeGo
 # sees.
+# libmorientationcompat turns the N9 angles apps hardcode (270 = portrait)
+# into this target's, which is portrait-native (src/morientation-compat).
 PRELOAD=
 TRACE=; [ -n "$MEEGO_TRACE" ] && TRACE="/usr/lib/libxeventtrace.so /usr/lib/libqeventtrace.so"
 # MEEGO_GPU=full: Qt's meego graphicssystem needs EGL_KHR_lock_surface2 for
 # live pixmaps (sysuid's shared status bar); src/egl-locksurface emulates it.
 GLHOOK=; [ "$MEEGO_GPU" = full ] && GLHOOK=/usr/lib/libegllocksurface.so
-for h in /usr/lib/libcredsstub.so /usr/lib/libstrncmphook.so $TRACE /usr/lib/libxi2touchabs.so $GLHOOK; do
+for h in /usr/lib/libcredsstub.so /usr/lib/libstrncmphook.so $TRACE /usr/lib/libxi2touchabs.so /usr/lib/libmorientationcompat.so $GLHOOK; do
     [ -f "$h" ] && PRELOAD="${PRELOAD:+$PRELOAD:}$h"
 done
 [ -n "$PRELOAD" ] && export LD_PRELOAD="$PRELOAD"

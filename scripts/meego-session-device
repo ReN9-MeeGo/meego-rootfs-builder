@@ -65,8 +65,10 @@ esac
 # Xorg needs the DRM hook instead.
 #   libcredsstub  - applauncherd refuses invoker without an Aegis token
 #   libstrncmphook - MeeGo's hardcoded touchscreen-name check
+#   libmorientationcompat - apps hardcode the N9's portrait angle (270), which
+#     is landscape on a portrait-native target (src/morientation-compat)
 PRELOAD=""
-for h in /usr/lib/libcredsstub.so /usr/lib/libstrncmphook.so; do
+for h in /usr/lib/libcredsstub.so /usr/lib/libstrncmphook.so /usr/lib/libmorientationcompat.so; do
     [ -f "$h" ] && PRELOAD="${PRELOAD:+$PRELOAD:}$h"
 done
 [ -n "$PRELOAD" ] && export LD_PRELOAD="$PRELOAD"
