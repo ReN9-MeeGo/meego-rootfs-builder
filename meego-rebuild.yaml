@@ -237,6 +237,9 @@ actions:
       - ohm
       - ohm-plugins-misc
       - profiled
+      # Battery.* ContextKit keys (status-bar battery indicator). Talks libbmeipc
+      # to bme; on UT the bme is src/bme-shim (ut-overlay/usr/sbin/bme-shim).
+      - context-battery
 
   # Offline stock apps to populate the launcher grid. These pull the tracker / accounts
   # / telephony client chains (acceptable). Their `tracker (>= 0.10.29)` dependency is

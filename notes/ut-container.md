@@ -173,6 +173,37 @@ software as before.
   unchecked). Apps do show the status bar; Documents has none because it
   runs fullscreen.
 
+## Battery (bme-shim)
+
+On Harmattan every battery reader goes through Nokia's closed `bme` over
+libbmeipc: QmBattery (libqmsystem2, used by sysuid's charging and low-battery
+logic) and `context-battery` (`battery-1.so`, the `Battery.*` ContextKit keys
+behind the status-bar indicator). The shipped `bme_RX-71` drives the N9's
+bq27521/twl5030 chips directly, so it is useless here. `src/bme-shim`
+(`/usr/sbin/bme-shim`, started by `meego-session-ut`, log in
+`/tmp/bme-shim.log`) speaks the same protocol from `/sys/class/power_supply`.
+It refreshes on power_supply uevents (netlink works because bwrap does not
+unshare the net namespace) and on a 30 s timer. The wire protocol and the
+`stat[]` layout are documented at the top of `bme_shim.c`; they were reversed
+from DFL61 `libbmeipc.so.0`, `bme_RX-71`, `bmestat`, `battery-1.so` and
+`libqmsystem2`.
+- Test against Nokia's client: `bmestat` inside the container prints the
+  shim's stat. `bme-shim -p` prints the same without a server.
+  `bme-shim -s DIR` reads a fake power_supply tree.
+- `/tmp/.bmeevt` holds 4 u32 counters (charge, charger, batmon, system),
+  rewritten in place. Clients that start before the server create it 0444,
+  so the shim `chmod`s it first, like the real bme.
+- Titan specifics: `battery` reports `charge_full_design` 10x too small
+  (403000), so the learned `charge_full` is used instead. The charger shows
+  up as `mtk-*-charger` (type Unknown) going `online`, plus `primary_chg`
+  of type `USB_DCP`.
+- Verified 2026-11-26: the status-bar icon follows level changes live, and
+  sysuid re-queries the stat on charger plug and unplug events. Not seen: the
+  sysuid low-battery banner (state LOW at 8% did not show one; unchecked
+  whether it needs mce). Not covered: mce's `libbattery.so` listens for
+  `com.nokia.bme.signal` D-Bus signals, which the shim does not emit (mce
+  does not run in the container).
+
 ## Status
 
 Home screen, launcher, status bar and apps run (software rendering). Taps,

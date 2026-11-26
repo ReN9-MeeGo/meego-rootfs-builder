@@ -34,6 +34,10 @@ mkdir -p /run/dbus /var/lib/dbus
 rm -f /run/dbus/pid
 dbus-daemon --system --fork
 
+# Battery: bme-shim speaks Nokia bme's IPC (/tmp/.bmesrv, /tmp/.bmeevt) from
+# /sys/class/power_supply for QmBattery and context-battery (src/bme-shim).
+[ -x /usr/sbin/bme-shim ] && { bme-shim -v 2>/tmp/bme-shim.log & }
+
 # MeeGo's swipe extension only accepts an X input device named "Atmel*"; the
 # strncmp hook makes it take Xwayland's touch device.
 TS=$(x11-input-devices.py "$DISPLAY" | sed -n 's/^[0-9]* [0-9]* \(xwayland-touch.*\)/\1/p' | head -1)
