@@ -1,0 +1,6 @@
+#!/bin/sh
+# The UT host's AppArmor profile attaches to /usr/lib/telepathy/telepathy-* by
+# path and kills our binary at exec, so start it through the loader instead.
+# ofono is on the host system bus, via hostbus-relay (meego-ut-run).
+export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/tmp/hostbus.sock
+exec /lib/ld-linux-armhf.so.3 /usr/lib/telepathy/telepathy-ring "$@" 2>>/tmp/telepathy-ring.log

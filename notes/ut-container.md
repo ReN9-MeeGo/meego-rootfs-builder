@@ -204,6 +204,50 @@ from DFL61 `libbmeipc.so.0`, `bme_RX-71`, `bmestat`, `battery-1.so` and
   `com.nokia.bme.signal` D-Bus signals, which the shim does not emit (mce
   does not run in the container).
 
+## Telephony (telepathy-ring on the host's ofono)
+
+Harmattan's own telepathy-ring talks to Nokia's closed CSD over ISI, so it
+is replaced by Sailfish's ofono one (`src/telepathy-ring`: `build.sh` builds
+upstream 53a2452 plus a patch making libngf and libdbusaccess optional, in a
+bookworm armhf chroot, into `ut-overlay/usr/lib/telepathy`). It runs against
+UT's ofono on the host system bus. Harmattan's call-ui, messaging-ui,
+commhistoryd, libcallui and libmessaging hardcode the MC account
+`ring/tel/ring`; `meego-session-ut` seeds it once from
+`/usr/share/meego-ut/mc-accounts.cfg` (`param-modem=/ril_0`, the Titan has
+`/ril_0` and `/ril_1`). Logs: `/tmp/telepathy-ring.log`,
+`/tmp/mission-control.log`.
+
+- **libdbus can't log in to the host bus from the container.** Its
+  `AUTH EXTERNAL` sends the namespaced uid (1000), the host daemon sees 32011
+  and `Hello` never gets a reply. GDBus works (it sends no uid). `meego-ut-run`
+  starts `ut-host/hostbus-relay` (`src/hostbus-relay`) on the host, listening
+  on the container's `/tmp/hostbus.sock`: it rewrites the uid to its own,
+  answers `NEGOTIATE_UNIX_FD` with `ERROR` and then splices bytes. Ring gets
+  `DBUS_SYSTEM_BUS_ADDRESS` pointing there; no source patch is needed since
+  everything ring does on the system bus is ofono (tones need ngfd, which is
+  not there).
+- **UT's AppArmor attaches by path.** `/etc/apparmor.d/usr.lib.telepathy`
+  covers `/usr/lib/telepathy/mission-control-5` and
+  `/usr/lib/telepathy/telepathy-*`. Inside bwrap the container's binaries
+  have the same paths, get confined and die with SIGSEGV at exec: no ld.so
+  output, gdb says "during startup", dmesg shows `file_mmap` DENIED. The
+  wrappers in `/usr/lib/meego-ut` start them through
+  `/lib/ld-linux-armhf.so.3` instead. Any other binary whose path matches a
+  UT profile will hit the same thing.
+- **MC.** Harmattan's `osso-mission-control` AccountManager service runs
+  `mc-dbus-wrapper`, which starts MissionControl5 and waits; Debian's
+  MissionControl5 service waits for AccountManager. Both now run the
+  `mission-control-5` wrapper. Harmattan's MC 5.8 plugins
+  (`mcp-ring-tel-ring`, `mcp-omc-channel-policy`, `mcp-calls-exit-flightmode`)
+  crash MC 5.16, so it loads plugins from the empty
+  `/usr/lib/meego-ut/mc-plugins`.
+- dbus-daemon caches `.service` files: `ReloadConfig` after changing them.
+- Verified 2026-11-26: MC brings `ring/tel/ring` up to Connected on `/ril_0`;
+  the connection offers StreamedMedia (and conference) and Text/SMS channels.
+  No SIM in the phone, so no real call or SMS yet. Ring logs "A handler is
+  already registered for /voicecallagent" (unchecked). Nothing starts MC at
+  session start yet. UT's own telephony-service keeps running too.
+
 ## Status
 
 Home screen, launcher, status bar and apps run (software rendering). Taps,

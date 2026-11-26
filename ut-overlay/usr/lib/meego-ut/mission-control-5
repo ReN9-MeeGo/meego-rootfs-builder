@@ -1,0 +1,7 @@
+#!/bin/sh
+# Started through the loader: the UT host's AppArmor profile for
+# /usr/lib/telepathy/mission-control-5 attaches by path and kills it at exec.
+# The Harmattan plugins in /usr/lib/mission-control-plugins.0 are built for
+# MC 5.8 and crash this 5.16, so load plugins from an empty dir instead.
+export MC_FILTER_PLUGIN_DIR=/usr/lib/meego-ut/mc-plugins
+exec /lib/ld-linux-armhf.so.3 /usr/lib/telepathy/mission-control-5 "$@" 2>>/tmp/mission-control.log

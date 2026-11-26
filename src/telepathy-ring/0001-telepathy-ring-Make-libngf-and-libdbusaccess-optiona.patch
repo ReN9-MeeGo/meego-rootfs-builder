@@ -1,0 +1,194 @@
+From 8191dca324374ba49875303e68151d36312d141c Mon Sep 17 00:00:00 2001
+From: DakeuTaepi <116033088+DakeuTaepi@users.noreply.github.com>
+Date: Thu, 26 Nov 2026 11:34:16 +0200
+Subject: [PATCH] [telepathy-ring] Make libngf and libdbusaccess optional
+
+Without libngf local tones are only timed, nothing is played. Without
+libdbusaccess every caller is allowed. Needed to run on a Debian based
+system that has neither.
+---
+ configure.ac  |  8 ++++++--
+ modem/tones.c | 20 ++++++++++++++++++++
+ src/access.c  | 29 +++++++++++++++++++++++++++++
+ 3 files changed, 55 insertions(+), 2 deletions(-)
+
+diff --git a/configure.ac b/configure.ac
+index 8317b87..bd9b5a6 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -74,11 +74,15 @@ PKG_CHECK_MODULES([CHECK], [check >= 0.9.4])
+ 
+ PKG_CHECK_MODULES([DBUS], [dbus-1 >= 0.60, dbus-glib-1 >= 0.88])
+ 
+-PKG_CHECK_MODULES([NGF], [libngf0 >= 0.24])
++PKG_CHECK_MODULES([NGF], [libngf0 >= 0.24],
++  [AC_DEFINE([HAVE_NGF], 1, [Play local tones through ngfd])],
++  [AC_MSG_WARN([libngf0 not found, local tones disabled])])
+ 
+ PKG_CHECK_MODULES([UUID], [uuid])
+ 
+-PKG_CHECK_MODULES([DBUSACCESS], [libdbusaccess])
++PKG_CHECK_MODULES([DBUSACCESS], [libdbusaccess],
++  [AC_DEFINE([HAVE_DBUSACCESS], 1, [Restrict callers with libdbusaccess])],
++  [AC_MSG_WARN([libdbusaccess not found, no caller policy])])
+ 
+ AS_AC_EXPAND(DATADIR, ${datadir})
+ DBUS_SERVICES_DIR="$DATADIR/dbus-1/services"
+diff --git a/modem/tones.c b/modem/tones.c
+index a944b09..d7ade04 100644
+--- a/modem/tones.c
++++ b/modem/tones.c
+@@ -32,9 +32,12 @@
+ #include <dbus/dbus-glib-lowlevel.h>
+ #include <dbus/dbus.h>
+ 
++#ifdef HAVE_NGF
+ #include <libngf/ngf.h>
+ #include <libngf/proplist.h>
++#endif
+ 
++#include <stdint.h>
+ #include <string.h>
+ 
+ G_DEFINE_TYPE(ModemTones, modem_tones, G_TYPE_OBJECT);
+@@ -44,7 +47,9 @@ struct _ModemTonesPrivate
+   DBusGConnection *connection;
+   GTimer *timer;
+ 
++#ifdef HAVE_NGF
+   NgfClient *ngf;
++#endif
+   uint32_t event_id;
+ 
+   int volume;
+@@ -73,6 +78,7 @@ struct _ModemNotifyData
+ 
+ typedef struct _ModemNotifyData ModemNotifyData;
+ 
++#ifdef HAVE_NGF
+ static void
+ ngf_callback(NgfClient *client, uint32_t id, NgfEventState state, void *userdata)
+ {
+@@ -102,6 +108,7 @@ ngf_callback(NgfClient *client, uint32_t id, NgfEventState state, void *userdata
+     g_hash_table_remove(self->priv->notify_map, &id);
+   }
+ }
++#endif
+ 
+ static void
+ modem_tones_init(ModemTones *self)
+@@ -110,9 +117,11 @@ modem_tones_init(ModemTones *self)
+     self, MODEM_TYPE_TONES, ModemTonesPrivate);
+   self->priv->connection = dbus_g_bus_get(DBUS_BUS_SYSTEM, NULL);
+   self->priv->timer = g_timer_new();
++#ifdef HAVE_NGF
+   self->priv->ngf = ngf_client_create(NGF_TRANSPORT_DBUS,
+                                       dbus_g_connection_get_connection(self->priv->connection));
+   ngf_client_set_callback(self->priv->ngf, ngf_callback, self);
++#endif
+   self->priv->event_id = 0;
+   self->priv->notify_map = g_hash_table_new_full(g_int_hash,
+                                                  g_int_equal,
+@@ -144,7 +153,9 @@ modem_tones_finalize(GObject *object)
+   ModemTonesPrivate *priv = self->priv;
+ 
+   g_timer_destroy(priv->timer);
++#ifdef HAVE_NGF
+   ngf_client_destroy(priv->ngf);
++#endif
+   g_hash_table_destroy(priv->notify_map);
+   dbus_g_connection_unref(priv->connection);
+ 
+@@ -240,7 +251,9 @@ modem_tones_start_full(ModemTones *self,
+   gpointer data)
+ {
+   ModemTonesPrivate *priv = self->priv;
++#ifdef HAVE_NGF
+   NgfProplist *proplist;
++#endif
+ 
+   g_return_val_if_fail(!priv->dispose_has_run, 0);
+ 
+@@ -275,6 +288,7 @@ modem_tones_start_full(ModemTones *self,
+ 
+   g_timer_start(priv->timer);
+ 
++#ifdef HAVE_NGF
+   proplist = ngf_proplist_new();
+ 
+   if (event > TONES_EVENT_DTMF_D)
+@@ -293,6 +307,10 @@ modem_tones_start_full(ModemTones *self,
+     priv->event_id = ngf_client_play_event(priv->ngf, "dtmf", proplist);
+ 
+   ngf_proplist_free(proplist);
++#else
++  /* No ngfd: the tone is only timed, nothing is played. */
++  priv->event_id = 0;
++#endif
+ 
+   DEBUG("called StartEventTone(%u, %d, %u) with %u",
+     priv->event, priv->evolume, priv->duration, priv->event_id);
+@@ -357,7 +375,9 @@ stop_cb(gpointer userdata)
+ {
+     ModemNotifyData *notify_data = (ModemNotifyData *) userdata;
+ 
++#ifdef HAVE_NGF
+     ngf_client_stop_event(notify_data->modem->priv->ngf, notify_data->event_id);
++#endif
+ 
+     return FALSE;
+ }
+diff --git a/src/access.c b/src/access.c
+index 65a7a68..0231675 100644
+--- a/src/access.c
++++ b/src/access.c
+@@ -20,13 +20,17 @@
+ 
+ #define POLICY "1;group(privileged) | group(sailfish-radio) = allow;"
+ 
++#include "config.h"
+ #include "access.h"
+ 
+ #include <dbus/dbus.h>
++#ifdef HAVE_DBUSACCESS
+ #include <dbusaccess_policy.h>
+ #include <dbusaccess_peer.h>
++#endif
+ #include <glib.h>
+ 
++#ifdef HAVE_DBUSACCESS
+ void *
+ access_user_data_new(void)
+ {
+@@ -82,3 +86,28 @@ access_filter_non_privileged(
+ 
+   return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
+ }
++
++#else /* !HAVE_DBUSACCESS */
++
++/* No policy library: every caller is allowed. */
++void *
++access_user_data_new(void)
++{
++  return NULL;
++}
++
++void
++access_user_data_free(void *user_data)
++{
++}
++
++DBusHandlerResult
++access_filter_non_privileged(
++  DBusConnection *connection,
++  DBusMessage *message,
++  void *user_data)
++{
++  return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
++}
++
++#endif
+-- 
+2.53.0
+
