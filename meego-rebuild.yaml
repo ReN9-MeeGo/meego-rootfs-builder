@@ -243,6 +243,11 @@ actions:
       # src/audio-shim (MainVolume1 + resource manager) runs its PA client on
       # the glib main loop.
       - libpulse-mainloop-glib0
+      # Feedback daemon: Sailfish ngfd with the N9's events (src/ngfd, in
+      # packages-extra); most events play WAVs from meego-ui-tones.
+      - ngfd
+      - meego-ui-tones
+      - m-ringtones
 
   # Offline stock apps to populate the launcher grid. These pull the tracker / accounts
   # / telephony client chains (acceptable). Their `tracker (>= 0.10.29)` dependency is

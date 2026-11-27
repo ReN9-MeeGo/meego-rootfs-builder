@@ -40,6 +40,18 @@ dbus-daemon --system --fork
 export PULSE_PROP="media.role=multimedia"
 [ -x /usr/sbin/audio-shim ] && { audio-shim -v 2>/tmp/audio-shim.log & }
 
+# Feedback (ringtones, alert sounds): Sailfish ngfd with the N9's events
+# (src/ngfd). Its profile plugin needs the session bus, so start that here;
+# meego-session keeps an existing one. Its stream-restore plugin needs the
+# host PA's own D-Bus API, relayed by meego-ut-run (the shim owns the
+# default address).
+if [ -x /usr/bin/ngfd ]; then
+    eval "$(dbus-launch --sh-syntax)"
+    export DBUS_SESSION_BUS_ADDRESS
+    PA_DBUS=; [ -S /tmp/host-pulse-dbus.sock ] && PA_DBUS=unix:path=/tmp/host-pulse-dbus.sock
+    PULSE_DBUS_SERVER=$PA_DBUS ngfd >/tmp/ngfd.log 2>&1 &
+fi
+
 # Battery: bme-shim speaks Nokia bme's IPC (/tmp/.bmesrv, /tmp/.bmeevt) from
 # /sys/class/power_supply for QmBattery and context-battery (src/bme-shim).
 [ -x /usr/sbin/bme-shim ] && { bme-shim -v 2>/tmp/bme-shim.log & }

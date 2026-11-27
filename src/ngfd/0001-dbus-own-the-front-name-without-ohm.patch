@@ -1,0 +1,20 @@
+diff --git a/src/plugins/dbus/plugin.c b/src/plugins/dbus/plugin.c
+index b437652..2898ede 100644
+--- a/src/plugins/dbus/plugin.c
++++ b/src/plugins/dbus/plugin.c
+@@ -743,6 +743,15 @@ dbusif_initialize (NInputInterface *iface)
+         goto error;
+     }
+ 
++    /* ohm's notification proxy normally owns the front name clients call
++     * and forwards to the backend; without ohm, take it ourselves. */
++    ret = dbus_bus_request_name (idata->connection, NGF_DBUS_PROXY_NAME,
++        DBUS_NAME_FLAG_DO_NOT_QUEUE, &error);
++    if (ret == DBUS_REQUEST_NAME_REPLY_PRIMARY_OWNER)
++        N_INFO (LOG_CAT "serving the front name " NGF_DBUS_PROXY_NAME " (no ohm)");
++    else if (dbus_error_is_set (&error))
++        dbus_error_free (&error);
++
+     if (!dbus_connection_register_object_path (idata->connection,
+         NGF_DBUS_PATH, &method, iface))
+         goto error;

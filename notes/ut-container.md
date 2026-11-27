@@ -315,10 +315,46 @@ The N9 got these from ohm and Nokia's PA modules; `src/audio-shim`
   entry. An open menu does not redraw on an external change, but the new
   value shows on the next open.
 
+### Feedback (ngfd)
+
+Ringtones, alerts and other N9 feedback events come from Sailfish OS ngfd
+1.4.13 (`src/ngfd/build.sh` -> `packages-extra/ngfd_1.4.13+meego1_armhf.deb`)
+instead of Harmattan's 0.59. The two are the same code line and speak the
+same D-Bus protocol. Sailfish's ngfd has a plugin API and haptics plugins
+(ffmemless, droid-vibrator), and it decodes with GStreamer 1.0. 0.59 could
+only vibrate through the N9's Immersion chip.
+- The deb carries the N9's event definitions (`ngf-settings-rx71`) in
+  place of Sailfish's (`assemble-config.sh`). The only rename needed was
+  tonegen: Harmattan pattern 79 (RFC 4733 call waiting) becomes
+  `type=indicator`, `pattern=wait`, `dbm0`. The N9's system sound levels
+  and stream-restore roles are kept.
+- libprofile: Sailfish profiled's headers against Harmattan's
+  `libprofile.so.0` (same API, no Harmattan dev package). The stream-restore
+  plugin needs ohm-plugins-misc's `ohm-ext/route.h` (header only).
+- Apps call `com.nokia.NonGraphicFeedback1`, which ohm's notification proxy
+  owned on the N9 (and still does on Sailfish). Patch 0001 makes ngfd own it
+  too when it is free.
+- ngfd stops a client's events when the client disconnects, so test with a
+  client that stays connected (`src/ngfd/ngf_play.c`); `gdbus call` hears
+  nothing.
+- The stream-restore plugin sets per-event volumes through PA's own D-Bus API
+  (`org.PulseAudio.Ext.StreamRestore1`), not libpulse. audio-shim holds the
+  default address, so `meego-ut-run` relays the host PA's `dbus-socket`
+  (`hostbus-relay` with a second argument; the uid rewrite is needed here too)
+  to `/tmp/host-pulse-dbus.sock`, and ngfd gets `PULSE_DBUS_SERVER` for it.
+- `meego-session-ut` starts the session bus itself before ngfd (the profile
+  plugin needs it); `meego-session` keeps an existing one.
+- Verified 2026-11-27: the `sms` event plays the profile's `Message 1.mp3`
+  through the host PA, as stream `x-meego-ringing-volume` at the profile
+  ringer volume.
+- Vibration: not yet. The Titan has no force-feedback input device; its
+  vibrator is `/sys/class/leds/vibrator`, run by UT's hfd-service
+  (`com.lomiri.hfd` on the host system bus). Plan: a small ngfd plugin calling
+  hfd through hostbus-relay.
+- Installing into the rootfs by hand with `~/rootsh.sh apt-get` needs
+  `-o APT::Sandbox::User=root` (no setgroups in the userns).
+
 Not done yet:
-- ngfd is not installed (ringtones, alert previews, haptics). The HD2 port
-  ran ngfd with `plugins = dbus;transform;gst` behind a small
-  `com.nokia.NonGraphicFeedback1` proxy (see the rootfs-builder notes).
 - Call audio: UT's telepathy-ofono switches the droid card to `voicecall`
   itself (its PulseAudio engine) for any ofono call, so routing should
   follow without us. The speaker/earpiece toggle and mute in Harmattan's

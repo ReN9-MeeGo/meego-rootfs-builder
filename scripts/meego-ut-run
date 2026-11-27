@@ -64,7 +64,13 @@ XPID=$!
 RELAY=$(dirname "$(readlink -f "$0")")/hostbus-relay
 RPID=
 [ -x "$RELAY" ] && { "$RELAY" "$LOG/tmp/hostbus.sock" 2>"$LOG/hostbus-relay.log" & RPID=$!; }
-trap 'kill $XPID $RPID 2>/dev/null' EXIT INT TERM
+# The same relay for the host PA's own D-Bus API (stream-restore), which
+# ngfd uses.
+PDPID=
+[ -x "$RELAY" ] && [ -S "$XDG_RUNTIME_DIR/pulse/dbus-socket" ] && {
+    "$RELAY" "$LOG/tmp/host-pulse-dbus.sock" "$XDG_RUNTIME_DIR/pulse/dbus-socket" \
+        2>"$LOG/pulse-dbus-relay.log" & PDPID=$!; }
+trap 'kill $XPID $RPID $PDPID 2>/dev/null' EXIT INT TERM
 i=0
 until [ -S /tmp/.X11-unix/X$N ]; do
     i=$((i + 1)); [ $i -gt 100 ] && { echo "Xwayland :$N did not start" >&2; exit 1; }
