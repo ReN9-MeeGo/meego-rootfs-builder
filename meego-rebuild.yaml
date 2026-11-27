@@ -240,6 +240,9 @@ actions:
       # Battery.* ContextKit keys (status-bar battery indicator). Talks libbmeipc
       # to bme; on UT the bme is src/bme-shim (ut-overlay/usr/sbin/bme-shim).
       - context-battery
+      # src/audio-shim (MainVolume1 + resource manager) runs its PA client on
+      # the glib main loop.
+      - libpulse-mainloop-glib0
 
   # Offline stock apps to populate the launcher grid. These pull the tracker / accounts
   # / telephony client chains (acceptable). Their `tracker (>= 0.10.29)` dependency is

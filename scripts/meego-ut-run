@@ -72,13 +72,24 @@ until [ -S /tmp/.X11-unix/X$N ]; do
     sleep 0.1
 done
 
+# Audio: container apps are clients of the host's PulseAudio (module-droid),
+# through its socket and cookie; src/audio-shim adds the Nokia interfaces.
+PULSE_DIR=$XDG_RUNTIME_DIR/pulse
+PULSE_COOKIE=$HOME/.config/pulse/cookie
+BWRAP_PULSE= PULSE_ENV=
+if [ -S "$PULSE_DIR/native" ] && [ -f "$PULSE_COOKIE" ]; then
+    BWRAP_PULSE="--bind $PULSE_DIR /run/host-pulse --ro-bind $PULSE_COOKIE /run/host-pulse-cookie"
+    # bwrap applies options in order: these must come after --clearenv.
+    PULSE_ENV="--setenv PULSE_SERVER unix:/run/host-pulse/native --setenv PULSE_COOKIE /run/host-pulse-cookie"
+fi
+
 # --clearenv: nothing from the Lomiri/Mir session (QT_QPA_PLATFORM,
 # DBUS_SESSION_BUS_ADDRESS, XDG_RUNTIME_DIR, ...) may leak into the container.
 # uid 1000 is "user" in the rootfs; dbus refuses to start without a passwd entry.
 bwrap --unshare-user --uid 1000 --gid 1000 \
     --bind "$R" / --bind "$LOG/tmp" /tmp --bind /tmp/.X11-unix /tmp/.X11-unix \
-    --dev /dev $BWRAP_GPU --proc /proc --ro-bind /sys /sys \
-    --clearenv --setenv DISPLAY :$N --setenv HOME /home/user \
+    --dev /dev $BWRAP_GPU $BWRAP_PULSE --proc /proc --ro-bind /sys /sys \
+    --clearenv $PULSE_ENV --setenv DISPLAY :$N --setenv HOME /home/user \
     --setenv USER user --setenv LANG C.UTF-8 --setenv MEEGO_TRACE "$MEEGO_TRACE" --setenv MEEGO_GPU "$MEEGO_GPU" --setenv MEEGO_MC_PRELOAD "$MEEGO_MC_PRELOAD" --setenv MEEGO_HOME_GL "$MEEGO_HOME_GL" \
     --setenv TZ "$(readlink -f /etc/localtime | sed 's|.*/zoneinfo/||')" \
     --setenv PATH /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \

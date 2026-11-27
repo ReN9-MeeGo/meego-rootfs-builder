@@ -276,6 +276,59 @@ commhistoryd, libcallui and libmessaging hardcode the MC account
   already registered for /voicecallagent" (unchecked). Nothing starts MC at
   session start yet. UT's own telephony-service keeps running too.
 
+## Audio (host PulseAudio + audio-shim)
+
+The host's PulseAudio 17 already owns the Android audio HAL through
+module-droid, so the container does not run a server. Its apps are clients of
+the host PA: `meego-ut-run` binds `$XDG_RUNTIME_DIR/pulse` to
+`/run/host-pulse` and the cookie to `/run/host-pulse-cookie`, and sets
+`PULSE_SERVER`/`PULSE_COOKIE`. Those `--setenv`s must come after
+`--clearenv`, because bwrap applies options in order. The rootfs has Debian's
+libpulse 16, and plain cookie auth works through the userns because PA reads
+the peer uid from the socket.
+
+UT sets volume per role in module-stream-restore
+(`sink-input-by-media-role:multimedia|alert|alarm|phone`) and leaves the sinks
+at 100%. A stream without a role is not affected by Lomiri's volume keys. So
+`meego-session-ut` exports `PULSE_PROP=media.role=multimedia`, which apps can
+override.
+
+The N9 got these from ohm and Nokia's PA modules; `src/audio-shim`
+(`/usr/sbin/audio-shim`, log `/tmp/audio-shim.log`) stands in for them:
+- `org.maemo.resource.manager` on the container system bus grants every
+  libresource request (sysuid's volume-key ScaleButton, media players).
+  Harmattan's libresource 0.28 sends `register` without the app_id string
+  that later versions have, so the shim reads the calls raw. The bus policy is
+  `etc/dbus-1/system.d/meego-ut-audio.conf`; ohm.conf lets only root own it.
+- `com.Nokia.MainVolume1` (`/com/meego/mainvolume1`: StepCount,
+  CurrentStep, StepsUpdated) on PA's p2p D-Bus address, which the volume
+  extensions hardcode as `unix:path=/var/run/pulse/dbus-socket`
+  (`PULSE_DBUS_SERVER` overrides it). 21 steps map linearly to the
+  stream-restore `multimedia` entry. That is the same scale Lomiri's indicator
+  uses, and Lomiri also controls that entry while media plays; when idle,
+  Lomiri shows `alert`. While the droid card is on a call profile
+  (`voicecall`, `communication`), the shim uses the `phone` entry instead.
+  The extensions send `Core1.ListenForSignal` with no interface field, which
+  GDBus' object dispatch rejects, so a connection filter answers it.
+- Verified 2026-11-26: playback from the container is audible. The status
+  menu's Volume slider shows the host value, and tapping it changes the host
+  entry. An open menu does not redraw on an external change, but the new
+  value shows on the next open.
+
+Not done yet:
+- ngfd is not installed (ringtones, alert previews, haptics). The HD2 port
+  ran ngfd with `plugins = dbus;transform;gst` behind a small
+  `com.nokia.NonGraphicFeedback1` proxy (see the rootfs-builder notes).
+- Call audio: UT's telepathy-ofono switches the droid card to `voicecall`
+  itself (its PulseAudio engine) for any ofono call, so routing should
+  follow without us. The speaker/earpiece toggle and mute in Harmattan's
+  call-ui go through ohm/Nokia interfaces that are not mapped yet. Not
+  tested: there is no SIM.
+- sysuid's call/media volume-bar mode listens on `/com/nokia/policy/volume_mode`,
+  which nobody emits. Volume keys never reach Xwayland; Lomiri handles them.
+- The libresource shim grants everything and does no preemption (the host's
+  module-role-cork still corks multimedia for phone/alarm roles).
+
 ## Status
 
 Home screen, launcher, status bar and apps run (software rendering). Taps,

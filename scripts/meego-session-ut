@@ -34,6 +34,12 @@ mkdir -p /run/dbus /var/lib/dbus
 rm -f /run/dbus/pid
 dbus-daemon --system --fork
 
+# Audio: audio-shim stands in for ohm's resource manager and for the N9 PA's
+# MainVolume1 on /run/pulse/dbus-socket (src/audio-shim). Streams without a
+# role get "multimedia" so UT's per-role volume (Lomiri's keys) applies.
+export PULSE_PROP="media.role=multimedia"
+[ -x /usr/sbin/audio-shim ] && { audio-shim -v 2>/tmp/audio-shim.log & }
+
 # Battery: bme-shim speaks Nokia bme's IPC (/tmp/.bmesrv, /tmp/.bmeevt) from
 # /sys/class/power_supply for QmBattery and context-battery (src/bme-shim).
 [ -x /usr/sbin/bme-shim ] && { bme-shim -v 2>/tmp/bme-shim.log & }
