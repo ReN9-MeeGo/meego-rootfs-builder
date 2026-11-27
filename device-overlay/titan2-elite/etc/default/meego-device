@@ -1,0 +1,9 @@
+# Unihertz Titan 2 Elite, booted natively from slot b (notes/titan2-elite-native.md).
+# Read by /usr/bin/meego-session-device.
+ORIENTATION=Titan2Elite
+TOUCHSCREEN_DEVICE_NAME=fts_ts
+MEEGO_HWC_SERVICES=vendor.hwcomposer-3-2
+# Software rendering until the CSF Mesa (/opt/mesa-kbase-csf) is in the image
+# and Xorg's glamor is proven on card0.
+MEEGO_SOFTWARE=1
+MEEGO_MESA=/opt/mesa-kbase-csf/lib

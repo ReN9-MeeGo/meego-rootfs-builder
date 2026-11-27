@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+# Read or set the A/B slot in misc's AOSP bootloader_control block (offset 2048),
+# the same block `fastboot set_active` and Android's boot_control HAL write.
+#
+#   meego-bootctl                      show both slots
+#   meego-bootctl set-active b [-t N]  boot b next, N tries before falling back
+#   meego-bootctl set-active a         back to the other slot for good
+#   meego-bootctl mark-successful      stop the bootloader counting tries
+#
+# A slot that is not marked successful loses one try per boot; at zero the
+# bootloader drops it and boots the other slot.
+import struct, sys, zlib
+
+MISC = "/dev/disk/by-partlabel/misc"
+OFF = 2048
+MAGIC = 0x42414342  # "BCAB"
+
+
+def read():
+    with open(MISC, "rb") as f:
+        f.seek(OFF)
+        return bytearray(f.read(32))
+
+
+def parse(b):
+    magic, ver, nslot, rtries = struct.unpack_from("<IBBB", b, 4)
+    if magic != MAGIC:
+        sys.exit("no bootloader_control block in misc (magic %#x)" % magic)
+    crc, = struct.unpack_from("<I", b, 28)
+    if crc != zlib.crc32(bytes(b[:28])):
+        sys.exit("bootloader_control CRC mismatch, refusing to touch it")
+    slots = []
+    for i in range(nslot):
+        v, = struct.unpack_from("<H", b, 12 + 2 * i)
+        slots.append(dict(priority=v & 15, tries=(v >> 4) & 7,
+                          successful=(v >> 7) & 1, verity_corrupted=(v >> 8) & 1))
+    return slots
+
+
+def pack(b, slots):
+    for i, s in enumerate(slots):
+        v, = struct.unpack_from("<H", b, 12 + 2 * i)
+        v &= ~0x1ff
+        v |= s["priority"] | s["tries"] << 4 | s["successful"] << 7 | s["verity_corrupted"] << 8
+        struct.pack_into("<H", b, 12 + 2 * i, v)
+    struct.pack_into("<I", b, 28, zlib.crc32(bytes(b[:28])))
+
+
+def write(b):
+    with open(MISC, "r+b") as f:
+        f.seek(OFF)
+        f.write(b)
+        f.flush()
+    if parse(read()) != parse(b):
+        sys.exit("readback mismatch")
+
+
+def show(slots):
+    for name, s in zip("ab", slots):
+        print("slot %s: priority %d tries %d successful %d" %
+              (name, s["priority"], s["tries"], s["successful"]))
+
+
+def main(argv):
+    b = read()
+    slots = parse(b)
+    if not argv[1:]:
+        show(slots)
+        return
+    cmd = argv[1]
+    if cmd == "set-active":
+        want = "ab".index(argv[2])
+        tries = int(argv[argv.index("-t") + 1]) if "-t" in argv else 7
+        other = 1 - want
+        slots[want].update(priority=15, tries=min(tries, 7), successful=0)
+        slots[other]["priority"] = 14
+        if want == 0:
+            # Going home: a permanent again, as this bootloader leaves a
+            # good slot (tries 1, successful 1).
+            slots[want].update(tries=1, successful=1)
+    elif cmd == "mark-successful":
+        cur = open("/proc/bootconfig").read()
+        cur = "b" if 'slot_suffix = "_b"' in cur else "a"
+        slots["ab".index(cur)].update(successful=1, tries=1)
+    else:
+        sys.exit("usage: meego-bootctl [set-active a|b [-t N] | mark-successful]")
+    pack(b, slots)
+    write(b)
+    show(parse(read()))
+
+
+if __name__ == "__main__":
+    main(sys.argv)

@@ -1,0 +1,11 @@
+[Unit]
+Description=Capture logs of native MeeGo boots to /userdata/meego/cap
+DefaultDependencies=no
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/bin/sh /usr/local/sbin/meego-bootcap
+
+[Install]
+WantedBy=sysinit.target

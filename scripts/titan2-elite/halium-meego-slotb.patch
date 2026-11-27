@@ -1,0 +1,22 @@
+--- a/scripts/halium	2026-11-27 12:18:50.345319445 +0200
++++ b/scripts/halium	2026-11-27 12:19:02.623154048 +0200
+@@ -588,6 +588,19 @@
+ 		tell_kmsg "system partition is at $_syspart"
+ 	fi
+ 
++	# MeeGo lives on slot b (init_boot_b), as an image on userdata. The slot
++	# comes from bootconfig: this bootloader does not put it on the cmdline,
++	# so the block above always picked _a.
++	bc_slot=$(sed -n 's/^androidboot\.slot_suffix = "\(..\)"$/\1/p' /proc/bootconfig 2>/dev/null)
++	tell_kmsg "bootconfig slot is $bc_slot"
++	if [ "$bc_slot" = "_b" ] && [ -f /tmpmnt/meego/rootfs.img ]; then
++		tell_kmsg "booting the MeeGo rootfs image"
++		imagefile=/tmpmnt/meego/rootfs.img
++		file_layout=meego
++		_syspart=
++		_syspart_options=
++	fi
++
+ 	# If both $imagefile and $_syspart are set, something is wrong. The strange
+ 	# output from this could be a clue in that situation.
+ 	tell_kmsg "Halium rootfs is $imagefile $_syspart"

@@ -1,0 +1,30 @@
+#!/bin/sh
+#
+# Safety net for MeeGo test boots on slot b: unless cancelled within DELAY
+# seconds, make slot a (Ubuntu Touch) active again and reboot into it. Covers
+# boots that come up without USB networking or a usable screen.
+#
+# Cancel for this boot:  touch /run/meego-keep-boot  (or stop the unit)
+# Cancel for good:       touch /etc/meego-keep-slot-b
+
+LOG=/var/log/meego-boot-watchdog.log
+CANCEL=/run/meego-keep-boot
+DELAY=${DELAY:-600}
+
+log() { echo "$(date -Is) $*" >> "$LOG"; }
+
+[ -e /etc/meego-keep-slot-b ] && { log "kept by /etc/meego-keep-slot-b"; exit 0; }
+log "armed, back to slot a in ${DELAY}s unless $CANCEL appears"
+
+i=0
+while [ "$i" -lt "$DELAY" ]; do
+    [ -e "$CANCEL" ] && { log "cancelled"; exit 0; }
+    sleep 5
+    i=$((i + 5))
+done
+
+log "not cancelled: switching to slot a"
+/usr/local/sbin/meego-bootctl set-active a >> "$LOG" 2>&1 || log "meego-bootctl failed"
+sync
+log "rebooting"
+systemctl reboot -f || reboot -f

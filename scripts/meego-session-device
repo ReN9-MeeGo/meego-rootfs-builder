@@ -1,6 +1,7 @@
 #!/bin/sh
 #
-# Run meego-session on a real device (Zinwa Q25), with MeeGo as PID 1.
+# Run meego-session on a real device, with MeeGo as PID 1. Defaults are the
+# Zinwa Q25's; other devices override them in /etc/default/meego-device.
 # See notes/device-chroot-setup.md for the older bubblewrap-over-Droidian path.
 #
 # Differences from the qemu path:
@@ -10,7 +11,7 @@
 #   - GL comes from the kbase Mesa build in /opt/mesa-kbase (Panfrost on the
 #     vendor Mali kbase module); without it Xorg is llvmpipe-only and the
 #     session falls back to the software profile
-#   - 720x720 square panel, so the ZinwaQ25 target instead of the N9 default
+#   - device target instead of the N9 default (720x720 ZinwaQ25 on the Q25)
 #   - libstrncmphook makes MeeGo's hardcoded touchscreen-name check match
 #
 # Usage: meego-session-device [start|stop]
@@ -22,8 +23,10 @@ XLOG=/var/log/Xorg-meego.log
 # Client window buffers are KMS dumb buffers (kmsro), so they share with X.
 # vblank_mode=0: the command-mode DSI panel only ticks vblank when a frame is
 # pushed, so vsynced swaps stall at 1 FPS; MeeGo repaints are damage-driven.
-MESA=/opt/mesa-kbase/lib/arm-linux-gnueabihf
-if [ -d "$MESA/dri" ]; then
+[ -f /etc/default/meego-device ] && . /etc/default/meego-device
+
+MESA=${MEEGO_MESA:-/opt/mesa-kbase/lib/arm-linux-gnueabihf}
+if [ -z "$MEEGO_SOFTWARE" ] && [ -d "$MESA/dri" ]; then
     export LD_LIBRARY_PATH="$MESA${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
     export LIBGL_DRIVERS_PATH="$MESA/dri"
     export vblank_mode=0
@@ -41,7 +44,9 @@ case "${1:-start}" in
     # hwcomposer keeps DRM master; without this Xorg dies on "Cannot run in
     # framebuffer mode". The container is otherwise left running (Mali, binder).
     if lxc-info -n android -s 2>/dev/null | grep -q RUNNING; then
-        lxc-attach -n android -- /system/bin/setprop ctl.stop vendor.hwcomposer-2-3
+        for svc in ${MEEGO_HWC_SERVICES:-vendor.hwcomposer-2-3}; do
+            lxc-attach -n android -- /system/bin/setprop ctl.stop "$svc"
+        done
         sleep 2
     fi
 

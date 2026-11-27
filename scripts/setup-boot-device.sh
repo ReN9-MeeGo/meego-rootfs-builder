@@ -41,4 +41,9 @@ EOF
 echo "I: mark rootfs writable for the Halium initramfs"
 touch /.writable_image
 
+# Keep the journal on the rootfs: a failed boot can then be read from
+# another OS that mounts the image or partition.
+echo "I: persistent journal"
+mkdir -p /var/log/journal
+
 echo "I: device reachable at 10.15.19.82 once usb-tethering.service is up"

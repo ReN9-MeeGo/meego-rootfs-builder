@@ -1,0 +1,31 @@
+#!/bin/sh
+# Boot-time capture for native MeeGo boots, after cap618-boot.sh on UT.
+# Writes to userdata directly, so UT can read it after a failed boot.
+# Copyright DakeuTaepi <116033088+DakeuTaepi@users.noreply.github.com>
+U=/userdata
+mountpoint -q $U || { mkdir -p /run/cap-ud; mount /dev/disk/by-partlabel/userdata /run/cap-ud && U=/run/cap-ud; }
+D=$U/meego/cap/$(date +%Y%m%d-%H%M%S)
+mkdir -p "$D" || exit 1
+# A panic warm-resets into the next boot, so the last one's oops is here
+mountpoint -q /sys/fs/pstore || mount -t pstore pstore /sys/fs/pstore
+cp -a /sys/fs/pstore "$D/pstore" 2>"$D/pstore.err"
+echo 0 > /proc/sys/kernel/kptr_restrict
+dmesg -w > "$D/dmesg-live.txt" 2>&1 &
+( while sleep 1; do sync "$D/dmesg-live.txt"; done ) &
+mountpoint -q /sys/kernel/debug || mount -t debugfs none /sys/kernel/debug
+snap() {
+	t=$1
+	cat /sys/kernel/debug/devices_deferred > "$D/deferred-$t.txt" 2>&1
+	lsmod > "$D/lsmod-$t.txt"
+	findmnt > "$D/mounts-$t.txt"
+	ls -l /sys/class/drm /dev/dri /dev/mali0 > "$D/drm-$t.txt" 2>&1
+	ip addr > "$D/ip-$t.txt" 2>&1
+	systemctl --failed --no-pager > "$D/failed-$t.txt" 2>&1
+	journalctl -b 0 -o short-monotonic --no-pager > "$D/journal-$t.txt" 2>&1
+	cp /var/log/Xorg-meego.log /tmp/*.log "$D/" 2>/dev/null
+	sync
+}
+snap 20
+sleep 25; snap 45
+sleep 45; snap 90
+sleep 90; snap 180

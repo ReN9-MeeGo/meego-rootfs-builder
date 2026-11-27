@@ -6,6 +6,8 @@
        phone, where the boot image already provides kernel+initramfs and the
        Droidian bring-up layer (lxc-android / hybris-usb) is added instead. */}}
 {{- $flavor := or .flavor "qemu" }}
+{{- /* Device for the "device" flavor: picks device-overlay/<device>. */}}
+{{- $device := or .device "zinwa-q25" }}
 {{- /* Where the DFL61 Harmattan debs live, relative to this recipe. The default
        is the sibling directory. Override when building under debos'
        fakemachine backend, which only forwards the recipe's own directory into
@@ -14,6 +16,7 @@
 {{- $dfldebs := or .dfldebs "../DFL61_HARMATTAN_40.2012.21-3_PR_LEGACY_001-OEM1-958_ARM_debs" }}
 {{- $imgsuffix := "" }}
 {{- if ne $flavor "qemu" }}{{ $imgsuffix = printf "-%s" $flavor }}{{ end }}
+{{- if and (eq $flavor "device") (ne $device "zinwa-q25") }}{{ $imgsuffix = printf "-%s" $device }}{{ end }}
 {{ $image := or .image (printf "debian-meego-%s-%s%s.tar.gz" $suite $architecture $imgsuffix) }}
 
 architecture: {{ $architecture }}
@@ -329,6 +332,8 @@ actions:
     chroot: true
     command: chmod +x /usr/bin/meego-session-device
 
+{{- if eq $device "zinwa-q25" }}
+
   # The panel is square, so MeeGo cannot infer portrait; bake the angle into
   # the launcher Exec lines.
   - action: run
@@ -340,6 +345,7 @@ actions:
   - action: run
     chroot: true
     script: scripts/setup-switcher-device.sh
+{{- end }}
 
   # Droidian/Halium bring-up: the Android LXC container and USB tethering.
   #   lxc-android          - lxc@android.service + container config + mount-android.sh
@@ -360,13 +366,20 @@ actions:
       - parse-android-dynparts
       - openssh-server
 
-  # Zinwa Q25 adaptation, taken from the device's own Droidian install. Must
-  # come after the apt action above, since it overwrites a packaged file:
-  # hybris-usb ships an rndis gadget, but this device only comes up over ncm
-  # (`dpkg -V hybris-usb` on the device shows usb-tethering hand-patched).
-  # hybris-device carries the product name and the serial from bootconfig.
+  # Xorg on the mediatek DRM driver (both devices): the cursor/DPMS hook that
+  # keeps it from panicking the kernel, a software cursor, and Nokia's mtev
+  # touch driver.
   - action: overlay
-    source: device-overlay/zinwa-q25
+    source: device-overlay/mediatek-drm
+
+  # Device adaptation. Must come after the apt action above, since it
+  # overwrites a packaged file: hybris-usb ships an rndis gadget, but these
+  # devices only come up over ncm (on the Q25, `dpkg -V hybris-usb` shows
+  # usb-tethering hand-patched). hybris-device carries the product name and
+  # the serial from bootconfig. titan2-elite adds the slot-b boot units, see
+  # notes/titan2-elite-native.md.
+  - action: overlay
+    source: device-overlay/{{ $device }}
 
   # Root password, hostname, lxc@android enablement and sshd config.
   - action: run

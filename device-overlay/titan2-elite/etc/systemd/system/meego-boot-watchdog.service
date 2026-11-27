@@ -1,0 +1,12 @@
+[Unit]
+Description=Return to Ubuntu Touch (slot a) unless cancelled
+Documentation=file:/usr/local/sbin/meego-boot-watchdog
+DefaultDependencies=no
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/meego-boot-watchdog
+
+[Install]
+WantedBy=sysinit.target

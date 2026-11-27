@@ -1,0 +1,17 @@
+[Unit]
+Description=MeeGo session (Xorg on card0 + meego-session)
+ConditionPathExists=!/etc/meego-no-autostart
+# The session stops hwcomposer in the container, and ssh over USB should be
+# up first in case Xorg takes the board down.
+After=lxc@android.service usb-tethering.service ssh.service
+Wants=lxc@android.service
+
+[Service]
+Type=simple
+Environment=HOME=/root
+ExecStartPre=/bin/sleep 15
+ExecStart=/usr/bin/meego-session-device start
+ExecStopPost=/usr/bin/meego-session-device stop
+
+[Install]
+WantedBy=multi-user.target

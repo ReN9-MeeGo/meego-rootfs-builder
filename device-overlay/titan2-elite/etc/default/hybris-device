@@ -1,0 +1,2 @@
+USB_IPRODUCT="Titan 2 Elite"
+USB_ISERIAL="$(awk -F'"' '/androidboot.serialno/ {print $2}' /proc/bootconfig)"

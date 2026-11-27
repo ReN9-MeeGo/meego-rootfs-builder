@@ -16,6 +16,8 @@ IMAGE_NAME="meego-rebuild-rootfs"
 # device = Halium phone target: no kernel/initramfs (the boot image provides
 #          them), plus the Droidian bring-up layer (lxc-android, hybris-usb)
 FLAVOR="qemu"
+# device flavor only: which device-overlay/<name> to build for
+DEVICE="zinwa-q25"
 
 # Parse command line arguments
 while [[ $# -gt 0 ]]; do
@@ -44,6 +46,10 @@ while [[ $# -gt 0 ]]; do
             FLAVOR="$2"
             shift 2
             ;;
+        -d|--device)
+            DEVICE="$2"
+            shift 2
+            ;;
         -h|--help)
             echo "Usage: $0 [OPTIONS]"
             echo ""
@@ -54,11 +60,13 @@ while [[ $# -gt 0 ]]; do
             echo "  -o, --output         Output directory (default: output)"
             echo "  -n, --name           Image name (default: meego-rebuild-rootfs)"
             echo "  -f, --flavor         qemu (default) or device (Halium phone)"
+            echo "  -d, --device         device flavor target: zinwa-q25 (default), titan2-elite"
             echo "  -h, --help           Show this help message"
             echo ""
             echo "Examples:"
             echo "  $0 --architecture armhf --suite bookworm"
             echo "  $0 --flavor device       # + lxc-android / hybris-usb, no kernel"
+            echo "  $0 --flavor device --device titan2-elite"
             exit 0
             ;;
         *)
@@ -82,6 +90,7 @@ case "$FLAVOR" in
         # The Droidian bring-up debs are committed, but refresh any that are
         # missing so a fresh checkout builds without a manual step.
         "$(dirname "$0")/scripts/fetch-droidian-debs.sh"
+        [ -d "device-overlay/$DEVICE" ] || { echo "Error: no device-overlay/$DEVICE"; exit 1; }
         ;;
     *)
         echo "Error: unknown flavor '$FLAVOR' (expected: qemu, device)"
@@ -97,6 +106,7 @@ echo "  Architecture: $ARCHITECTURE"
 echo "  Suite: $SUITE"
 echo "  Mirror: $MIRROR"
 echo "  Flavor: $FLAVOR"
+[ "$FLAVOR" = device ] && echo "  Device: $DEVICE"
 echo "  Output: $OUTPUT_DIR"
 echo "  Image name: $IMAGE_NAME"
 echo ""
@@ -120,13 +130,19 @@ if [ -z "$DOCKER" ]; then
     exit 1
 fi
 
+# BUILD_HOST_NET=1: host networking, for hosts where podman cannot create its
+# bridge ("netavark: create bridge: Operation not supported").
+NET_ARGS=(--dns=1.1.1.1 --dns=8.8.8.8)
+[ -n "$BUILD_HOST_NET" ] && NET_ARGS=(--network=host)
+
 # Run debos
 echo "Starting debos build (runtime: $DOCKER)..."
-"$DOCKER" run --rm --interactive --tty --dns=1.1.1.1 --dns=8.8.8.8 "${PROXY_ARGS[@]}" --device /dev/kvm --privileged --cgroupns=host --workdir /recipes --mount "type=bind,source=$(pwd),destination=/recipes" --mount "type=bind,source=$(pwd)/../DFL61_HARMATTAN_40.2012.21-3_PR_LEGACY_001-OEM1-958_ARM_debs,destination=/DFL61_HARMATTAN_40.2012.21-3_PR_LEGACY_001-OEM1-958_ARM_debs" --security-opt label=disable godebos/debos \
+"$DOCKER" run --rm --interactive --tty "${NET_ARGS[@]}" "${PROXY_ARGS[@]}" --device /dev/kvm --privileged --cgroupns=host --workdir /recipes --mount "type=bind,source=$(pwd),destination=/recipes" --mount "type=bind,source=$(pwd)/../DFL61_HARMATTAN_40.2012.21-3_PR_LEGACY_001-OEM1-958_ARM_debs,destination=/DFL61_HARMATTAN_40.2012.21-3_PR_LEGACY_001-OEM1-958_ARM_debs" --security-opt label=disable godebos/debos \
     --template-var architecture:"$ARCHITECTURE" \
     --template-var suite:"$SUITE" \
     --template-var mirror:"$MIRROR" \
     --template-var flavor:"$FLAVOR" \
+    --template-var device:"$DEVICE" \
     --artifactdir="$OUTPUT_DIR" \
     --disable-fakemachine \
     meego-rebuild.yaml
