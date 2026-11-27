@@ -70,6 +70,38 @@ struct drm_mode_connector_set_property {
 #define DRM_IOCTL_MODE_SETPROPERTY \
     DRM_IOWR(0xAB, struct drm_mode_connector_set_property)
 
+struct drm_mode_modeinfo_raw {
+    __u32 clock;
+    __u16 timings[10];
+    __u32 vrefresh, flags, type;
+    char name[32];
+};
+
+struct drm_mode_crtc {
+    __u64 set_connectors_ptr;
+    __u32 count_connectors;
+    __u32 crtc_id;
+    __u32 fb_id;
+    __u32 x, y;
+    __u32 gamma_size;
+    __u32 mode_valid;
+    struct drm_mode_modeinfo_raw mode;
+};
+
+struct drm_mode_fb_dirty_cmd {
+    __u32 fb_id, flags, color, num_clips;
+    __u64 clips_ptr;
+};
+
+struct drm_mode_crtc_page_flip {
+    __u32 crtc_id, fb_id, flags, reserved;
+    __u64 user_data;
+};
+
+#define DRM_IOCTL_MODE_SETCRTC   DRM_IOWR(0xA2, struct drm_mode_crtc)
+#define DRM_IOCTL_MODE_PAGE_FLIP DRM_IOWR(0xB0, struct drm_mode_crtc_page_flip)
+#define DRM_IOCTL_MODE_DIRTYFB   DRM_IOWR(0xB1, struct drm_mode_fb_dirty_cmd)
+
 #define DRM_MODE_CURSOR_BO   0x01
 #define DRM_MODE_CURSOR_MOVE 0x02
 
@@ -77,6 +109,8 @@ struct drm_mode_connector_set_property {
 static int g_verbose = 0;
 static int g_block_cursor = 1;  /* 1 = block all cursor ioctls, 0 = allow */
 static int g_block_setprop = 1; /* 1 = block connector property sets (DPMS) */
+static int g_dirty_flip = 0;    /* 1 = answer DIRTYFB with a same-fb page flip */
+static __u32 g_crtc_id = 0;     /* CRTC of the last SETCRTC with an fb */
 static int g_initialized = 0;
 
 /* Original ioctl function pointer */
@@ -108,11 +142,16 @@ static void __attribute__((constructor)) init_hook(void) {
         g_block_setprop = atoi(env);
     }
 
+    env = getenv("DRM_HOOK_DIRTY_FLIP");
+    if (env) {
+        g_dirty_flip = atoi(env);
+    }
+
     g_initialized = 1;
     
     if (g_verbose) {
-        fprintf(stderr, "drm_cursor_hook: initialized (block_cursor=%d, verbose=%d)\n",
-                g_block_cursor, g_verbose);
+        fprintf(stderr, "drm_cursor_hook: initialized (block_cursor=%d, dirty_flip=%d, verbose=%d)\n",
+                g_block_cursor, g_dirty_flip, g_verbose);
     }
 }
 
@@ -225,6 +264,41 @@ int ioctl(int fd, unsigned long request, ...) {
                 }
                 return 0;
             }
+        }
+
+        /*
+         * Command-mode DSI panels (Titan 2 Elite) refresh only when a frame
+         * is committed. mediatek_drm has no DIRTYFB, so Xorg's modesetting
+         * turns its damage updates off and the panel keeps the first frame.
+         * Answer DIRTYFB with a page flip to the same fb instead.
+         */
+        if (g_dirty_flip && request == DRM_IOCTL_MODE_SETCRTC) {
+            struct drm_mode_crtc *c = (struct drm_mode_crtc *)arg;
+            int ret = real_ioctl(fd, request, arg);
+            if (ret == 0 && c->fb_id)
+                g_crtc_id = c->crtc_id;
+            return ret;
+        }
+
+        if (g_dirty_flip && request == DRM_IOCTL_MODE_DIRTYFB) {
+            struct drm_mode_fb_dirty_cmd *d = (struct drm_mode_fb_dirty_cmd *)arg;
+            struct drm_mode_crtc_page_flip f = { 0 };
+            int i;
+
+            if (!g_crtc_id)
+                return 0;
+            f.crtc_id = g_crtc_id;
+            f.fb_id = d->fb_id;
+            /* A flip still in flight gives EBUSY; wait so the last update
+             * is not dropped. */
+            for (i = 0; i < 20; i++) {
+                if (real_ioctl(fd, DRM_IOCTL_MODE_PAGE_FLIP, &f) == 0 || errno != EBUSY)
+                    break;
+                usleep(1000);
+            }
+            if (g_verbose && i)
+                fprintf(stderr, "drm_cursor_hook: dirty flip waited %d ms\n", i);
+            return 0;
         }
 
         /* Intercept DRM_IOCTL_MODE_CURSOR2 */

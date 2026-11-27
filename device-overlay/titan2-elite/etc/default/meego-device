@@ -7,3 +7,10 @@ MEEGO_HWC_SERVICES=vendor.hwcomposer-3-2
 # and Xorg's glamor is proven on card0.
 MEEGO_SOFTWARE=1
 MEEGO_MESA=/opt/mesa-kbase-csf/lib
+# hwcomposer fails to init natively and init restarts it every ~5 s, each
+# time taking DRM master; a stub over the binary keeps it off card0.
+MEEGO_HWC_STUB=/vendor/bin/hw/android.hardware.graphics.composer@3.2-service
+# 6.18 takes connector property sets fine, and DPMS-on is what powers the
+# panel; the Q25 hook default blocks them.
+export DRM_HOOK_BLOCK_SETPROP=0
+MEEGO_XRANDR_OUTPUT=DSI-1

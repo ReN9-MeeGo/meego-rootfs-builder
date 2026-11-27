@@ -44,6 +44,15 @@ case "${1:-start}" in
     # hwcomposer keeps DRM master; without this Xorg dies on "Cannot run in
     # framebuffer mode". The container is otherwise left running (Mali, binder).
     if lxc-info -n android -s 2>/dev/null | grep -q RUNNING; then
+        # Where init keeps restarting hwcomposer (Titan), stop doesn't stick:
+        # a stub over the binary leaves DRM alone whatever init does.
+        for bin in $MEEGO_HWC_STUB; do
+            lxc-attach -n android -- /system/bin/sh -c "
+                grep -q ' $bin ' /proc/mounts && exit 0
+                printf '#!/system/bin/sh\nwhile :; do sleep 3600; done\n' > /data/local/tmp/hwc-stub
+                chmod 755 /data/local/tmp/hwc-stub
+                mount -o bind /data/local/tmp/hwc-stub $bin"
+        done
         for svc in ${MEEGO_HWC_SERVICES:-vendor.hwcomposer-2-3}; do
             lxc-attach -n android -- /system/bin/setprop ctl.stop "$svc"
         done
@@ -53,10 +62,20 @@ case "${1:-start}" in
     if ! pgrep -x Xorg >/dev/null 2>&1; then
         # -sharevts/-novtswitch: there is no free VT to switch to. The preload
         # blocks the two ioctls that NULL-deref in mtk_atomic_complete.
+        # -noreset: a short-lived client (xrandr below) must not reset the
+        # server and drop the mode.
         env LD_PRELOAD="$DRM_HOOK" setsid \
-            Xorg -novtswitch -sharevts vt0 -logfile "$XLOG" "$DISPLAY" &
+            Xorg -noreset -novtswitch -sharevts vt0 -logfile "$XLOG" "$DISPLAY" &
         sleep 5
         pgrep -x Xorg >/dev/null 2>&1 || { echo "meego-session-device: Xorg failed, see $XLOG" >&2; exit 1; }
+        # Titan: Xorg's first modeset fails (EINVAL) and leaves the panel
+        # unprepared; a second one powers it up.
+        # With DPMS reaching the kernel, X's own 10 min blanking turns the
+        # panel off; nothing here wakes it again yet.
+        if [ -n "$MEEGO_XRANDR_OUTPUT" ]; then
+            xrandr --output "$MEEGO_XRANDR_OUTPUT" --auto
+            xset s off -dpms
+        fi
     fi
     ;;
   stop)

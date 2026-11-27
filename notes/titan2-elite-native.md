@@ -78,10 +78,24 @@ Over USB: NCM gadget, the phone is `10.15.19.82` and serves DHCP; `ssh root@10.1
 ## Session
 
 `meego-session.service` starts `meego-session-device` 15 s after the Android container and USB
-networking: hwcomposer (`vendor.hwcomposer-3-2`) is stopped, Xorg runs on `card0`
-(mediatek-drm, `DSI-1` 1080x1200) with the DRM hook from `device-overlay/mediatek-drm`, and the
-session uses the `Titan2Elite` target in software rendering. Touch is `fts_ts` through `mtev`;
-it already reports screen coordinates. Device settings are in `/etc/default/meego-device`.
+networking. Device settings are in `/etc/default/meego-device`. Touch is `fts_ts` through
+`mtev`; it already reports screen coordinates.
+
+The display took four fixes, found on the first boots:
+
+- hwcomposer cannot initialise natively (`hwc_adapter ... error: -38`) and init restarts it
+  every ~5 s; each new instance takes DRM master, so `ctl.stop` alone loses the race with Xorg
+  (`drmSetMaster failed: Device or resource busy`). `MEEGO_HWC_STUB` bind-mounts a sleeping
+  stub over its binary inside the container.
+- The panel is a VTDR6130A AMOLED; it only powers up through DPMS-on, which the Q25 hook
+  blocks. `DRM_HOOK_BLOCK_SETPROP=0` lets it through (no panic on 6.18).
+- Xorg's first modeset fails with EINVAL and leaves the panel unprepared; a second one
+  (`MEEGO_XRANDR_OUTPUT=DSI-1`, after Xorg is up, with `-noreset`) prepares and enables it.
+  X's DPMS blanking is then switched off.
+- The DSI panel runs in command mode and only shows a frame when one is committed.
+  mediatek_drm has no DIRTYFB, so Xorg stops sending updates and the panel keeps the frame of
+  the last modeset. `DRM_HOOK_DIRTY_FLIP=1` turns DIRTYFB into a same-fb page flip. Untested:
+  set it in `/etc/default/meego-device` when trying it.
 
 ## Open
 
