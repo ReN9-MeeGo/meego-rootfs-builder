@@ -1,20 +1,31 @@
 #!/bin/sh
 #
-# Safety net for MeeGo test boots on slot b: unless cancelled within DELAY
-# seconds, make slot a (Ubuntu Touch) active again and reboot into it. Covers
-# boots that come up without USB networking or a usable screen.
+# Safety net for MeeGo test boots on slot b. Slot b is one-shot: slot a
+# (Ubuntu Touch) is made active again right away, so a crash or hang lands in
+# UT. Something during boot marks slot b successful, so the bootloader's tries
+# counter never falls back by itself. After DELAY seconds it also reboots.
 #
-# Cancel for this boot:  touch /run/meego-keep-boot  (or stop the unit)
-# Cancel for good:       touch /etc/meego-keep-slot-b
+# Skip the reboot for this boot:  touch /run/meego-keep-boot
+# Keep booting slot b:            touch /etc/meego-keep-slot-b
 
 LOG=/var/log/meego-boot-watchdog.log
 CANCEL=/run/meego-keep-boot
 DELAY=${DELAY:-600}
+MISC=/dev/disk/by-partlabel/misc
 
 log() { echo "$(date -Is) $*" >> "$LOG"; }
 
 [ -e /etc/meego-keep-slot-b ] && { log "kept by /etc/meego-keep-slot-b"; exit 0; }
-log "armed, back to slot a in ${DELAY}s unless $CANCEL appears"
+
+# Runs early in sysinit; udev may not have made the partlabel link yet.
+i=0
+while [ ! -e "$MISC" ] && [ "$i" -lt 60 ]; do
+    sleep 1
+    i=$((i + 1))
+done
+/usr/local/sbin/meego-bootctl set-active a >> "$LOG" 2>&1 || log "meego-bootctl failed"
+sync
+log "slot a active again; rebooting in ${DELAY}s unless $CANCEL appears"
 
 i=0
 while [ "$i" -lt "$DELAY" ]; do
@@ -23,8 +34,6 @@ while [ "$i" -lt "$DELAY" ]; do
     i=$((i + 5))
 done
 
-log "not cancelled: switching to slot a"
-/usr/local/sbin/meego-bootctl set-active a >> "$LOG" 2>&1 || log "meego-bootctl failed"
+log "not cancelled: rebooting into slot a"
 sync
-log "rebooting"
 systemctl reboot -f || reboot -f

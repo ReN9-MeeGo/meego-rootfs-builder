@@ -1,8 +1,7 @@
 # MeeGo natively on the Titan 2 Elite, from slot b
 
 MeeGo boots as PID 1 from slot b, while Ubuntu Touch keeps slot a. Nothing on slot a
-changes. Back to UT is a slot switch (`meego-bootctl set-active a`, `fastboot set_active a`),
-and the bootloader does it by itself once slot b runs out of tries.
+changes. Slot b boots once per `activate`; every slot-b boot switches slot a back on early.
 
 ## How it boots
 
@@ -31,7 +30,9 @@ AVB hash footer like UT's).
 The 6.18 kernel's modules live in UT's rootfs, not on vendor. `install-slotb.sh rootfs` copies
 them into the image together with UT's modprobe setup (`titan2elite-test-gki.conf`,
 `dlkm-insmod`, `zz-titan2elite-618.conf`) and `android-rootfs.img` for the Android container,
-then runs the image's own `depmod` (armhf runs natively on the phone).
+then runs the image's own `depmod` (armhf runs natively on the phone). UT's main module
+list is `/usr/lib/modules-load.d/titan2elite.conf`: without it the modem boots before
+`ccci_dpmaif`/`ccci_ccif` are loaded, trips a DEVAPC violation and the kernel BUG()s.
 Droidian's `mount-android.sh` falls back from the empty `vendor_b` to `vendor_a` by itself.
 
 ## Build and install
@@ -53,10 +54,14 @@ On the phone, from UT on slot a, with the tarball, `init_boot_b.img`, `install-s
 
 ## Getting back to UT
 
-- `meego-boot-watchdog` makes slot a active and reboots 10 minutes into every slot-b boot.
-  Cancel with `touch /run/meego-keep-boot`, or for good with `touch /etc/meego-keep-slot-b`.
-- Slot b is never marked successful, so each boot costs a try; after the last one the
-  bootloader boots slot a. A hung boot needs a long power-key press to count.
+Slot b is one-shot. Something during boot (likely the Android container's boot
+control) marks slot b successful, so the bootloader's tries counter never falls back
+by itself. `meego-boot-watchdog` therefore makes slot a active again early in every
+slot-b boot, then reboots after 10 minutes; any crash before that also lands in UT.
+
+- `touch /run/meego-keep-boot` skips the reboot for this boot.
+- `touch /etc/meego-keep-slot-b` keeps booting slot b.
+- `./install-slotb.sh activate` boots slot b once more.
 - `fastboot set_active a` from the bootloader.
 
 ## Debugging a failed boot

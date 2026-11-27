@@ -6,9 +6,9 @@
 #   install-slotb.sh rootfs TARBALL    build /userdata/meego/rootfs.img
 #   install-slotb.sh boot INIT_BOOT_B  boot_b, vendor_boot_b, tee_b := slot a's;
 #                                      init_boot_b := INIT_BOOT_B
-#   install-slotb.sh activate [TRIES]  boot slot b next; after TRIES boots that
-#                                      are not marked successful (default 3),
-#                                      the bootloader goes back to slot a
+#   install-slotb.sh activate [TRIES]  boot slot b next, once: the image's
+#                                      watchdog makes slot a active again early
+#                                      in that boot
 #   install-slotb.sh restore           put the saved _b partitions back and
 #                                      make slot a active
 #
@@ -66,12 +66,19 @@ do_rootfs() {
     sudo cp -a /etc/modprobe.d/titan2elite-test-gki.conf "$mnt/etc/modprobe.d/"
     sudo cp -a /etc/modules-load.d/zz-titan2elite-618.conf "$mnt/etc/modules-load.d/"
     sudo cp -a /usr/local/sbin/dlkm-insmod "$mnt/usr/local/sbin/"
+    # The main module list lives in /usr/lib; without it the modem starts
+    # before ccci_dpmaif/ccif and faults (DEVAPC BUG).
+    sudo mkdir -p "$mnt/usr/lib/modules-load.d" "$mnt/usr/lib/modprobe.d"
+    sudo cp -a /usr/lib/modules-load.d/titan2elite.conf \
+        /usr/lib/modules-load.d/bluebinder-vhci.conf "$mnt/usr/lib/modules-load.d/"
+    sudo cp -a /usr/lib/modprobe.d/titan2elite-stock.conf "$mnt/usr/lib/modprobe.d/"
     sudo cp /var/lib/lxc/android/android-rootfs.img "$mnt/var/lib/lxc/android/"
     # armhf runs natively here, so the image's own kmod can index the tree.
     sudo chroot "$mnt" /sbin/depmod -a "$kv" || log "WARNING: depmod failed, keeping UT's indexes"
 
     for f in .writable_image sbin/init usr/bin/meego-session-device \
-             usr/local/sbin/meego-bootctl lib/modules/$kv/modules.dep; do
+             usr/local/sbin/meego-bootctl lib/modules/$kv/modules.dep \
+             usr/lib/modules-load.d/titan2elite.conf; do
         # -L too: sbin/init is an absolute link, which -e would resolve on UT.
         [ -e "$mnt/$f" ] || [ -L "$mnt/$f" ] || die "image lacks /$f"
     done
