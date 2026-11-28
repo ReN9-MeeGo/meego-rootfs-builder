@@ -29,6 +29,8 @@ MESA=${MEEGO_MESA:-/opt/mesa-kbase/lib/arm-linux-gnueabihf}
 if [ -z "$MEEGO_SOFTWARE" ] && [ -d "$MESA/dri" ]; then
     export LD_LIBRARY_PATH="$MESA${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
     export LIBGL_DRIVERS_PATH="$MESA/dri"
+    # Mesa 26 GBM loads its backend from here, not from the system libgbm.
+    [ -d "$MESA/gbm" ] && export GBM_BACKENDS_PATH="$MESA/gbm"
     export vblank_mode=0
 else
     export MEEGO_SOFTWARE=1
@@ -68,12 +70,18 @@ case "${1:-start}" in
             Xorg -noreset -novtswitch -sharevts vt0 -logfile "$XLOG" "$DISPLAY" &
         sleep 5
         pgrep -x Xorg >/dev/null 2>&1 || { echo "meego-session-device: Xorg failed, see $XLOG" >&2; exit 1; }
-        # Titan: Xorg's first modeset fails (EINVAL) and leaves the panel
-        # unprepared; a second one powers it up.
-        # With DPMS reaching the kernel, X's own 10 min blanking turns the
-        # panel off; nothing here wakes it again yet.
+        # Titan: a same-mode modeset is a no-op, so step through refresh
+        # rates to force the panel's prepare/enable. Never --off: mediatek
+        # cannot enable the CRTC again until reboot.
+        # The panel's brightness resets to 0 on every enable; /proc/mtkfb
+        # sets it past the LED/AAL layers that drop sysfs writes.
+        # X's own 10 min blanking would turn the panel off; nothing wakes it.
         if [ -n "$MEEGO_XRANDR_OUTPUT" ]; then
-            xrandr --output "$MEEGO_XRANDR_OUTPUT" --auto
+            for rate in ${MEEGO_XRANDR_RATES:-}; do
+                xrandr --output "$MEEGO_XRANDR_OUTPUT" --mode "$MEEGO_XRANDR_MODE" --rate "$rate"
+            done
+            [ -n "$MEEGO_XRANDR_RATES" ] || xrandr --output "$MEEGO_XRANDR_OUTPUT" --auto
+            [ -n "$MEEGO_BACKLIGHT" ] && echo "backlight:$MEEGO_BACKLIGHT" > /proc/mtkfb
             xset s off -dpms
         fi
     fi

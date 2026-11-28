@@ -3,9 +3,8 @@
 ORIENTATION=Titan2Elite
 TOUCHSCREEN_DEVICE_NAME=fts_ts
 MEEGO_HWC_SERVICES=vendor.hwcomposer-3-2
-# Software rendering until the CSF Mesa (/opt/mesa-kbase-csf) is in the image
-# and Xorg's glamor is proven on card0.
-MEEGO_SOFTWARE=1
+# CSF Mesa (Panfrost on kbase), built with GBM for Xorg's glamor on card0.
+# MEEGO_SOFTWARE=1 falls back to llvmpipe.
 MEEGO_MESA=/opt/mesa-kbase-csf/lib
 # hwcomposer fails to init natively and init restarts it every ~5 s, each
 # time taking DRM master; a stub over the binary keeps it off card0.
@@ -14,3 +13,8 @@ MEEGO_HWC_STUB=/vendor/bin/hw/android.hardware.graphics.composer@3.2-service
 # panel; the Q25 hook default blocks them.
 export DRM_HOOK_BLOCK_SETPROP=0
 MEEGO_XRANDR_OUTPUT=DSI-1
+MEEGO_XRANDR_MODE=1080x1200
+MEEGO_XRANDR_RATES="90 60"
+MEEGO_BACKLIGHT=1200
+# Command-mode panel, no DIRTYFB: the hook pushes each redraw as a page flip.
+export DRM_HOOK_DIRTY_FLIP=1

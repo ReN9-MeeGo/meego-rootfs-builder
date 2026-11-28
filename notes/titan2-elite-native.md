@@ -81,26 +81,35 @@ Over USB: NCM gadget, the phone is `10.15.19.82` and serves DHCP; `ssh root@10.1
 networking. Device settings are in `/etc/default/meego-device`. Touch is `fts_ts` through
 `mtev`; it already reports screen coordinates.
 
-The display took four fixes, found on the first boots:
+The display needs these, in `meego-session-device` and the Titan defaults:
 
 - hwcomposer cannot initialise natively (`hwc_adapter ... error: -38`) and init restarts it
   every ~5 s; each new instance takes DRM master, so `ctl.stop` alone loses the race with Xorg
   (`drmSetMaster failed: Device or resource busy`). `MEEGO_HWC_STUB` bind-mounts a sleeping
   stub over its binary inside the container.
-- The panel is a VTDR6130A AMOLED; it only powers up through DPMS-on, which the Q25 hook
-  blocks. `DRM_HOOK_BLOCK_SETPROP=0` lets it through (no panic on 6.18).
-- Xorg's first modeset fails with EINVAL and leaves the panel unprepared; a second one
-  (`MEEGO_XRANDR_OUTPUT=DSI-1`, after Xorg is up, with `-noreset`) prepares and enables it.
-  X's DPMS blanking is then switched off.
+- `DRM_HOOK_BLOCK_SETPROP=0`: the Q25 hook blocks connector property sets; 6.18 takes them.
+- A modeset to the mode already set is a no-op, so the panel is never prepared. Stepping the
+  refresh rate (`MEEGO_XRANDR_RATES="90 60"`) forces prepare/enable in one commit.
+  Never `xrandr --off`: `mtk_drm_crtc_mode_check` copies a nameless mode into the off state,
+  and every later SETCRTC fails with "active without enabled" until reboot.
+- The panel's brightness register is 0 after every enable. `MEEGO_BACKLIGHT` writes it via
+  `/proc/mtkfb`; the LED sysfs path can drop the write (AAL, cached value).
 - The DSI panel runs in command mode and only shows a frame when one is committed.
-  mediatek_drm has no DIRTYFB, so Xorg stops sending updates and the panel keeps the frame of
-  the last modeset. `DRM_HOOK_DIRTY_FLIP=1` turns DIRTYFB into a same-fb page flip. Untested:
-  set it in `/etc/default/meego-device` when trying it.
+  mediatek_drm has no DIRTYFB; `DRM_HOOK_DIRTY_FLIP=1` turns it into a same-fb page flip.
+- X's DPMS blanking is switched off; nothing would wake the panel again.
+
+`scripts/titan2-elite/xorg-on-ut.sh` runs the same Xorg on card0 under UT (hwcomposer and
+lightdm stopped) to test the display without booting slot b. Lomiri needs a reboot after it.
+
+GPU: `/opt/mesa-kbase-csf/lib` is the CSF Mesa built with `-Dgbm=enabled -Dopengl=false`
+(copied in by hand). Xorg's glamor still fails: inside Xorg the GBM display offers no
+configs ("No DRI config supports native format"), so `eglCreateContext` returns
+EGL_BAD_CONFIG, while a standalone GBM+EGL test on card0 gets a GLES2 context. Set
+`MEEGO_SOFTWARE=1` for the llvmpipe session. Mesa logs EGL errors only with both
+`EGL_LOG_LEVEL=debug` and `MESA_LOG_LEVEL=debug`.
 
 ## Open
 
-- First boot is untested: the Xorg DRM hook was written for the Q25's mediatek-drm on 5.10.
-- GPU: `/opt/mesa-kbase-csf` is not in the image yet, and Xorg glamor on card0 runs into the
-  dumb-buffer mmap gap noted in the container work.
+- GPU: Xorg glamor (above); the build does not install `/opt/mesa-kbase-csf` yet.
 - TitanKey keyboard: UT remaps it with keyd; MeeGo gets the raw keys.
 - Audio, modem, battery shims are the container's (ut-overlay) and are not started natively.
