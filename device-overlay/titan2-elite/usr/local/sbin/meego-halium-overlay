@@ -1,0 +1,14 @@
+#!/bin/sh
+# Bind-mount UT's Halium overlay files (e.g. vndservicemanager.rc with the
+# SELinux stubs) over the Android partitions, as UT's mount-halium-overlay does.
+SRC=/usr/share/halium-overlay
+[ -d "$SRC" ] || exit 0
+cd "$SRC" || exit 1
+find . -type f -o -type l | while read -r f; do
+    t=/${f#./}
+    if [ -f "$t" ] && ! mountpoint -q "$t"; then
+        mount --bind "$SRC/${f#./}" "$t" && echo "overlay: $t"
+    else
+        echo "overlay: skip $t"
+    fi
+done

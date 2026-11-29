@@ -73,12 +73,16 @@ do_rootfs() {
         /usr/lib/modules-load.d/bluebinder-vhci.conf "$mnt/usr/lib/modules-load.d/"
     sudo cp -a /usr/lib/modprobe.d/titan2elite-stock.conf "$mnt/usr/lib/modprobe.d/"
     sudo cp /var/lib/lxc/android/android-rootfs.img "$mnt/var/lib/lxc/android/"
+    # UT's fixes for the Android side (vndservicemanager without SELinux, ...);
+    # meego-halium-overlay.service mounts them as UT does.
+    sudo mkdir -p "$mnt/usr/share"
+    sudo cp -a /usr/share/halium-overlay "$mnt/usr/share/"
     # armhf runs natively here, so the image's own kmod can index the tree.
     sudo chroot "$mnt" /sbin/depmod -a "$kv" || log "WARNING: depmod failed, keeping UT's indexes"
 
     for f in .writable_image sbin/init usr/bin/meego-session-device \
              usr/local/sbin/meego-bootctl lib/modules/$kv/modules.dep \
-             usr/lib/modules-load.d/titan2elite.conf; do
+             usr/lib/modules-load.d/titan2elite.conf usr/share/halium-overlay; do
         # -L too: sbin/init is an absolute link, which -e would resolve on UT.
         [ -e "$mnt/$f" ] || [ -L "$mnt/$f" ] || die "image lacks /$f"
     done

@@ -1,0 +1,13 @@
+[Unit]
+Description=Bind-mount UT's Halium overlay over the Android partitions
+DefaultDependencies=no
+After=android-mount.service
+Before=lxc@android.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/meego-halium-overlay
+
+[Install]
+WantedBy=lxc@android.service
