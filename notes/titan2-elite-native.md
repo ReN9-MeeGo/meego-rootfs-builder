@@ -124,10 +124,35 @@ home screen. Mesa logs EGL errors only with both `EGL_LOG_LEVEL=debug` and
   for imported dma-buf"): the context has a SAME_VA zone, so the 32-bit `mmap_import`
   path is skipped. glamor reports it as GL_OUT_OF_MEMORY on a software fallback.
 
+## Audio
+
+The vendor partition has only 64-bit audio HALs (`/vendor/lib64/hw`), so an armhf
+PulseAudio cannot load them. `meego-pa-droid` runs UT's aarch64 PulseAudio 17 with
+module-droid instead, from slot a's rootfs (`system_a`, mounted read-only at
+`/run/meego-ut`), chrooted in a private mount namespace. MeeGo apps are its clients.
+
+What the chroot needs, each found the hard way:
+- `GLIBC_TUNABLES=glibc.rtld.optional_static_tls=4096` and the `libtls-padding.so`
+  preload. UT sets both for every session process. Without them the hybris linker
+  fails with "cannot allocate memory in static TLS block".
+- `/android/linkerconfig`. UT's `lxc-android-ready` fills it; natively nothing does,
+  so the script copies the container's `/linkerconfig` and adds the
+  `/android`-prefixed path variants the same way.
+- The APEXes. apexd mounts them only in the container's mount namespace, and a bind
+  from there drops the submounts. The script mounts each apex loop device again
+  (read-only) at the same path. Without this, bionic's `libc.so` is not found.
+
+Sockets: PA in `/run/pulse-droid` (`native`, plus `dbus-socket` for ngfd's
+stream-restore). `/run/pulse/dbus-socket` belongs to audio-shim (MainVolume1). Without
+it, sysuid's volume extension aborts on a NULL D-Bus connection.
+`meego-session-device` starts PA, audio-shim, bme-shim and ngfd, and exports
+`PULSE_SERVER`. sysuid also needs `libegllocksurface.so` preloaded on the GL path
+(EGL_KHR_lock_surface2, src/egl-locksurface), or it aborts after start-up.
+
 ## Open
 
 - GPU: apps still draw through X11 raster, not GLES.
-- sysuid exits on a NULL D-Bus connection natively (likely the PulseAudio D-Bus socket
-  the container gets from audio-shim).
 - TitanKey keyboard: UT remaps it with keyd; MeeGo gets the raw keys.
-- Audio, modem, battery shims are the container's (ut-overlay) and are not started natively.
+- Modem/telephony shims are the container's (ut-overlay) and are not started natively.
+- Audio borrows UT's PulseAudio from `system_a`, so a UT update can change it under us.
+  An aarch64 PA + module-droid of our own would remove that dependency.

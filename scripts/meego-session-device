@@ -93,14 +93,43 @@ case "${1:-start}" in
     ;;
 esac
 
+# Audio: UT's aarch64 PulseAudio + module-droid (meego-pa-droid; the vendor
+# has no 32-bit HAL). audio-shim adds ohm's resource manager and the N9 PA's
+# MainVolume1 on /run/pulse/dbus-socket, without which sysuid aborts on a
+# NULL D-Bus connection. Streams without a role get "multimedia".
+if [ -x /usr/sbin/meego-pa-droid ] && ! pgrep -x pulseaudio >/dev/null; then
+    setsid /usr/sbin/meego-pa-droid >/tmp/pulseaudio.log 2>&1 &
+    for i in $(seq 60); do [ -S /run/pulse-droid/native ] && break; sleep 1; done
+fi
+export PULSE_SERVER=unix:/run/pulse-droid/native
+export PULSE_PROP="media.role=multimedia"
+mkdir -p /run/pulse
+pgrep -x audio-shim >/dev/null || { audio-shim -v 2>/tmp/audio-shim.log & }
+
+# Battery: bme-shim speaks Nokia bme's IPC from /sys/class/power_supply.
+pgrep -x bme-shim >/dev/null || { [ -x /usr/sbin/bme-shim ] && { bme-shim -v 2>/tmp/bme-shim.log & }; }
+
+# Feedback (ngfd): its profile plugin needs the session bus, which
+# meego-session keeps; stream-restore needs PA's own D-Bus API.
+if [ -x /usr/bin/ngfd ] && ! pgrep -x ngfd >/dev/null; then
+    if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
+        eval "$(dbus-launch --sh-syntax)"
+        export DBUS_SESSION_BUS_ADDRESS
+    fi
+    PULSE_DBUS_SERVER=unix:path=/run/pulse-droid/dbus-socket ngfd >/tmp/ngfd.log 2>&1 &
+fi
+
 # Set last: the container's bionic setprop above cannot load a glibc .so, and
 # Xorg needs the DRM hook instead.
 #   libcredsstub  - applauncherd refuses invoker without an Aegis token
 #   libstrncmphook - MeeGo's hardcoded touchscreen-name check
 #   libmorientationcompat - apps hardcode the N9's portrait angle (270), which
 #     is landscape on a portrait-native target (src/morientation-compat)
+#   libegllocksurface - EGL_KHR_lock_surface2 for Qt meego live pixmaps;
+#     sysuid aborts on GL without it (src/egl-locksurface)
 PRELOAD=""
-for h in /usr/lib/libcredsstub.so /usr/lib/libstrncmphook.so /usr/lib/libmorientationcompat.so; do
+LOCKSURFACE=; [ -z "$MEEGO_SOFTWARE" ] && LOCKSURFACE=/usr/lib/libegllocksurface.so
+for h in /usr/lib/libcredsstub.so /usr/lib/libstrncmphook.so /usr/lib/libmorientationcompat.so $LOCKSURFACE; do
     [ -f "$h" ] && PRELOAD="${PRELOAD:+$PRELOAD:}$h"
 done
 [ -n "$PRELOAD" ] && export LD_PRELOAD="$PRELOAD"

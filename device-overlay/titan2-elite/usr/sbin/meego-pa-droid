@@ -1,0 +1,59 @@
+#!/bin/sh
+# Run UT's aarch64 PulseAudio + module-droid from slot a's rootfs (system_a,
+# read-only). The vendor has no 32-bit audio HAL, so the armhf session can
+# only be a client. Sockets land in /run/pulse-droid; /run/pulse/dbus-socket
+# belongs to audio-shim (MainVolume1).
+UT=${MEEGO_UT_ROOT:-/run/meego-ut}
+RUN=/run/pulse-droid
+
+if [ "$1" != --inner ]; then
+    mkdir -p "$UT" "$RUN"
+    mountpoint -q "$UT" || mount -o ro,noload /dev/mapper/system_a "$UT" || exit 1
+
+    cpid=
+    for i in $(seq 120); do
+        cpid=$(lxc-info -n android -p -H 2>/dev/null)
+        [ -n "$cpid" ] && [ -e /proc/$cpid/root/linkerconfig/ld.config.txt ] && break
+        sleep 1
+    done
+    [ -n "$cpid" ] || { echo "meego-pa-droid: no android container" >&2; exit 1; }
+
+    # hybris needs the Android linker namespaces. UT's lxc-android-ready
+    # generates them; natively, copy the container's and add /android-prefixed
+    # path variants the same way.
+    if [ ! -e /android/linkerconfig/ld.config.txt ]; then
+        mount -t tmpfs linkerconfig /android/linkerconfig &&
+        cp -a /proc/$cpid/root/linkerconfig/. /android/linkerconfig/ || exit 1
+        for c in /android/linkerconfig/ld.config.txt /android/linkerconfig/*/ld.config.txt; do
+            [ -e "$c" ] || continue
+            awk '$1 ~ /\.paths$/ { print; p = $3
+                   print $1, "+=", (substr(p, 1, 8) == "/android") ? substr(p, 9) : "/android" p; next }
+                 { print }' "$c" > "$c.new" && mv "$c.new" "$c"
+        done
+    fi
+    cp /etc/pulse-droid/meego.pa "$RUN/meego.pa"
+    exec unshare -m --propagation private "$0" --inner "$cpid"
+fi
+
+cpid=$2
+for d in dev proc sys android; do mount --rbind /$d $UT/$d; done
+# apexd mounts bionic and the other APEXes only in the container's namespace,
+# and a bind from there drops the submounts: mount each loop device again.
+grep " /apex/" /proc/$cpid/mountinfo | while read -r _ _ mm root mp _ _ fs _; do
+    [ "$root" = / ] || continue
+    dev=/dev/$(basename "$(readlink /sys/dev/block/$mm)")
+    mount -t "$fs" -o ro "$dev" "$UT/android$mp" ||
+        echo "meego-pa-droid: cannot mount $mp from $dev" >&2
+done
+mount -t tmpfs tmpfs $UT/tmp
+mount -t tmpfs tmpfs $UT/run
+mkdir -p $UT/run/pulse && mount --bind $RUN $UT/run/pulse
+
+# UT sets the TLS tunable and padding preload for every session process; the
+# hybris linker fails without them ("cannot allocate memory in static TLS").
+exec chroot $UT env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/run/pulse \
+    XDG_RUNTIME_DIR=/run PULSE_RUNTIME_PATH=/run/pulse \
+    HYBRIS_USE_VENDOR_NAMESPACE=1 GLIBC_TUNABLES=glibc.rtld.optional_static_tls=4096 \
+    LD_PRELOAD=/usr/lib/aarch64-linux-gnu/libtls-padding.so PULSE_PLAYBACK_CORK_STALLED=1 \
+    /usr/bin/pulseaudio -n -F /run/pulse/meego.pa --exit-idle-time=-1 \
+    --disallow-exit --use-pid-file=no ${PA_VERBOSE:+-vvv} --log-target=stderr
