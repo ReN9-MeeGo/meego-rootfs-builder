@@ -101,15 +101,27 @@ The display needs these, in `meego-session-device` and the Titan defaults:
 `scripts/titan2-elite/xorg-on-ut.sh` runs the same Xorg on card0 under UT (hwcomposer and
 lightdm stopped) to test the display without booting slot b. Lomiri needs a reboot after it.
 
-GPU: `/opt/mesa-kbase-csf/lib` is the CSF Mesa built with `-Dgbm=enabled -Dopengl=false`
-(copied in by hand). Xorg's glamor still fails: inside Xorg the GBM display offers no
-configs ("No DRI config supports native format"), so `eglCreateContext` returns
-EGL_BAD_CONFIG, while a standalone GBM+EGL test on card0 gets a GLES2 context. Set
-`MEEGO_SOFTWARE=1` for the llvmpipe session. Mesa logs EGL errors only with both
-`EGL_LOG_LEVEL=debug` and `MESA_LOG_LEVEL=debug`.
+GPU: `/opt/mesa-kbase-csf/lib` is the CSF Mesa built with `-Dgbm=enabled -Dopengl=false
+-Dgles1=enabled` (copied in by hand). Xorg glamor runs on it, and so do mcompositor and the
+home screen. Mesa logs EGL errors only with both `EGL_LOG_LEVEL=debug` and
+`MESA_LOG_LEVEL=debug`. `MEEGO_SOFTWARE=1` gives the llvmpipe session.
+
+- Without `-Dgles1=enabled`, the GBM display inside Xorg offers no configs ("No DRI
+  config supports native format", EGL_BAD_CONFIG), while a standalone GBM+EGL test works.
+- Debian's glamor 21.1.7 backs GLES pixmaps with GL_RGBA textures that hold X's BGRA
+  bytes. Exporting one (DRI3, compositing) copies it into a real ARGB8888 GBM buffer, which
+  swaps red and blue: apps show blue where they should be yellow.
+  `src/glamor-gles-bgra` builds the module with the upstream 21.1.x change to GL_BGRA;
+  install its `libglamoregl.so` into `/usr/lib/xorg/modules`.
+- Under r44, a 32-bit process cannot CPU-map an imported dma-buf ("kbase: no CPU mapping
+  for imported dma-buf"): the context has a SAME_VA zone, so the 32-bit `mmap_import`
+  path is skipped. glamor reports it as GL_OUT_OF_MEMORY on a software fallback.
 
 ## Open
 
-- GPU: Xorg glamor (above); the build does not install `/opt/mesa-kbase-csf` yet.
+- GPU: the build does not install `/opt/mesa-kbase-csf` or the patched glamor yet. Apps
+  still draw through X11 raster, not GLES.
+- sysuid exits on a NULL D-Bus connection natively (likely the PulseAudio D-Bus socket
+  the container gets from audio-shim).
 - TitanKey keyboard: UT remaps it with keyd; MeeGo gets the raw keys.
 - Audio, modem, battery shims are the container's (ut-overlay) and are not started natively.
