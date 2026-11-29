@@ -380,6 +380,13 @@ actions:
   # notes/titan2-elite-native.md.
   - action: overlay
     source: device-overlay/{{ $device }}
+{{- if eq $device "titan2-elite" }}
+
+  # Mesa for the Mali-G615 on vendor kbase (gitignored input, checked by build.sh).
+  - action: overlay
+    source: input/titan2-elite/mesa-kbase-csf
+    destination: /opt/mesa-kbase-csf
+{{- end }}
 
   # Root password, hostname, lxc@android enablement and sshd config.
   - action: run

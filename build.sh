@@ -91,6 +91,13 @@ case "$FLAVOR" in
         # missing so a fresh checkout builds without a manual step.
         "$(dirname "$0")/scripts/fetch-droidian-debs.sh"
         [ -d "device-overlay/$DEVICE" ] || { echo "Error: no device-overlay/$DEVICE"; exit 1; }
+        # The Titan's CSF Mesa is built out of tree and too big for git.
+        if [ "$DEVICE" = titan2-elite ] &&
+           ! ls input/titan2-elite/mesa-kbase-csf/lib/libgallium-*.so >/dev/null 2>&1; then
+            echo "Error: no CSF Mesa in input/titan2-elite/mesa-kbase-csf/lib"
+            echo "  (see notes/titan2-elite-native.md, \"Build and install\")"
+            exit 1
+        fi
         ;;
     *)
         echo "Error: unknown flavor '$FLAVOR' (expected: qemu, device)"

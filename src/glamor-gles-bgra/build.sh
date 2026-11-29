@@ -5,7 +5,7 @@
 # 21.1.7 backs GLES pixmaps with GL_RGBA textures that hold X's BGRA bytes.
 # Exporting one (DRI3, compositor) copies it into a real ARGB8888 GBM bo, which
 # swaps red and blue. The patch is the 21.1.x upstream change to GL_BGRA.
-# Install: /usr/lib/xorg/modules/libglamoregl.so in the image.
+# Installs the stripped module into the Titan device overlay.
 set -e
 C=${1:-$HOME/MeeGo/telephony/chroot-bookworm-armhf}
 V=2:21.1.7-3+deb12u12
@@ -27,6 +27,9 @@ patch -p1 < ../glamor-gles-bgra.patch
 make -j\$(nproc) -C include
 make -j\$(nproc) -C glamor
 make -j\$(nproc) -C hw/xfree86/glamor_egl
+strip --strip-unneeded hw/xfree86/glamor_egl/.libs/libglamoregl.so
 "
-cp "$C/build/glamor/xorg-server-21.1.7/hw/xfree86/glamor_egl/.libs/libglamoregl.so" "$here/"
-echo "built $here/libglamoregl.so"
+out=$here/../../device-overlay/titan2-elite/usr/lib/xorg/modules
+mkdir -p "$out"
+cp "$C/build/glamor/xorg-server-21.1.7/hw/xfree86/glamor_egl/.libs/libglamoregl.so" "$out/"
+echo "built $out/libglamoregl.so"
