@@ -1,0 +1,12 @@
+#!/bin/sh
+# Panel power hook for compositor-shim (mce's setUpdatesEnabled): on|off.
+# Titan 2 Elite: brightness 0 through /proc/mtkfb turns the AMOLED pixels
+# off. lcd-backlight 0 only dims it. mce's own lcd-backlight writes set the
+# level again after "on".
+[ -f /etc/default/meego-device ] && . /etc/default/meego-device
+case "$1" in
+  off) [ -w /proc/mtkfb ] && echo backlight:0 > /proc/mtkfb ;;
+  on)  [ -w /proc/mtkfb ] && echo "backlight:${MEEGO_BACKLIGHT:-1200}" > /proc/mtkfb ;;
+  *)   echo "usage: $0 on|off" >&2; exit 2 ;;
+esac
+exit 0

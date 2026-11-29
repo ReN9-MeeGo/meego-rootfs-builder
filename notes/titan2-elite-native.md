@@ -117,12 +117,21 @@ home screen. Mesa logs EGL errors only with both `EGL_LOG_LEVEL=debug` and
   config supports native format", EGL_BAD_CONFIG), while a standalone GBM+EGL test works.
 - Debian's glamor 21.1.7 backs GLES pixmaps with GL_RGBA textures that hold X's BGRA
   bytes. Exporting one (DRI3, compositing) copies it into a real ARGB8888 GBM buffer, which
-  swaps red and blue: apps show blue where they should be yellow.
-  `src/glamor-gles-bgra` builds the module with the upstream 21.1.x change to GL_BGRA
-  into `device-overlay/titan2-elite/usr/lib/xorg/modules`.
+  swaps red and blue: apps show blue where they should be yellow. `src/glamor-gles`
+  builds the module into `device-overlay/titan2-elite/usr/lib/xorg/modules`:
+  - glamor-gles-bgra.patch is the upstream 21.1.x change to GL_BGRA textures.
+  - glamor checks `glGetError()` after allocating a texture, and a failed readback or
+    upload (below) leaves GL_OUT_OF_MEMORY pending. The allocation then "failed", the
+    pixmap stayed in memory and could not be exported: black windows in mcompositor.
+    The patch drains old errors first.
 - Under r44, a 32-bit process cannot CPU-map an imported dma-buf ("kbase: no CPU mapping
   for imported dma-buf"): the context has a SAME_VA zone, so the 32-bit `mmap_import`
   path is skipped. glamor reports it as GL_OUT_OF_MEMORY on a software fallback.
+  This is why sysuid's status bar stays empty: its shared pixmap is exported to the
+  compositor, so it lives in a dumb buffer, and every lock (XGetImage) and unlock
+  (XPutImage) from libegllocksurface fails. Mapping imports as dumb buffers through
+  card0 (PRIME + MAP_DUMB) in Mesa did not fix it and broke compositing, so it was
+  dropped.
 
 ## Audio
 
@@ -149,9 +158,32 @@ it, sysuid's volume extension aborts on a NULL D-Bus connection.
 `PULSE_SERVER`. sysuid also needs `libegllocksurface.so` preloaded on the GL path
 (EGL_KHR_lock_surface2, src/egl-locksurface), or it aborts after start-up.
 
+## Display power (mce)
+
+Sailfish mce and dsme run natively (the `~/MeeGo/system` packages, installed by hand
+for now). mce dims after 30 s and blanks 3 s later; the power key toggles the display.
+- mce switches the panel through the compositor, `org.nemomobile.compositor`
+  `setUpdatesEnabled(b)`, which lipstick implements on Sailfish. Without it mce goes to
+  "logical off" at once. `compositor-shim` (src/compositor-shim) owns the name and runs
+  `/usr/libexec/meego-display-power on|off`.
+- lcd-backlight 0 only dims this AMOLED; `backlight:0` through /proc/mtkfb turns the
+  pixels off. "on" sets `MEEGO_BACKLIGHT` again, and mce's own lcd-backlight writes then
+  take over the level.
+- logind powered the phone off on a short power key press alongside mce, hence
+  `logind.conf.d/50-mce-powerkey.conf`.
+- compositor-shim.service must not be `Before=mce.service`. mce is
+  `DefaultDependencies=no` and `Before=basic.target`, so that makes an ordering cycle
+  and systemd silently drops mce.
+- dsme needs `--exec-prefix=/usr` at configure time. Without it, it tries to run
+  `NONE/sbin/dsme-server`. An upgraded `/etc/dbus-1/system.d/dsme.conf` came out 0600,
+  so the bus ignored it.
+
 ## Open
 
 - GPU: apps still draw through X11 raster, not GLES.
+- No status bar (see the kbase dma-buf note under Session).
+- mce, dsme and their libraries are not in the recipe yet: build.sh does not install
+  the `~/MeeGo/system` packages.
 - TitanKey keyboard: UT remaps it with keyd; MeeGo gets the raw keys.
 - Modem/telephony shims are the container's (ut-overlay) and are not started natively.
 - Audio borrows UT's PulseAudio from `system_a`, so a UT update can change it under us.

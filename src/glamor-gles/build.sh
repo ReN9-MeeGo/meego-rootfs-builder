@@ -1,17 +1,21 @@
 #!/bin/sh
-# Builds Debian bookworm's libglamoregl.so with glamor-gles-bgra.patch, in
+# Builds Debian bookworm's libglamoregl.so with the patches below, in
 # buildvm's bookworm armhf chroot. Usage: build.sh [chroot]
 #
-# 21.1.7 backs GLES pixmaps with GL_RGBA textures that hold X's BGRA bytes.
-# Exporting one (DRI3, compositor) copies it into a real ARGB8888 GBM bo, which
-# swaps red and blue. The patch is the 21.1.x upstream change to GL_BGRA.
+# glamor-stale-oom.patch: a failed glReadPixels/glTexSubImage on a buffer the
+#   CPU cannot map leaves GL_OUT_OF_MEMORY pending; the next texture
+#   allocation took it for its own, the pixmap lost its texture and could not
+#   be exported, so mcompositor showed black windows in animations.
+# glamor-gles-bgra.patch: 21.1.7 backs GLES pixmaps with GL_RGBA textures
+#   holding X's BGRA bytes; exporting one (DRI3, compositing) into an ARGB8888
+#   GBM bo swapped red and blue. The upstream 21.1.x change to GL_BGRA.
 # Installs the stripped module into the Titan device overlay.
 set -e
 C=${1:-$HOME/MeeGo/telephony/chroot-bookworm-armhf}
 V=2:21.1.7-3+deb12u12
 here=$(cd "$(dirname "$0")" && pwd)
 sudo mkdir -p "$C/build/glamor"
-sudo cp "$here/glamor-gles-bgra.patch" "$C/build/glamor/"
+sudo cp "$here/glamor-stale-oom.patch" "$here/glamor-gles-bgra.patch" "$C/build/glamor/"
 sudo chroot "$C" sh -ec "
 cd /build/glamor
 grep -q deb-src /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null ||
@@ -21,6 +25,7 @@ DEBIAN_FRONTEND=noninteractive apt-get build-dep -y -qq xorg-server=$V
 rm -rf xorg-server-21.1.7
 apt-get source -qq xorg-server=$V
 cd xorg-server-21.1.7
+patch -p1 < ../glamor-stale-oom.patch
 patch -p1 < ../glamor-gles-bgra.patch
 ./configure -q --prefix=/usr --disable-static --enable-xorg --enable-glamor \
     --disable-xvfb --disable-xnest --disable-xephyr --disable-docs --disable-devel-docs
