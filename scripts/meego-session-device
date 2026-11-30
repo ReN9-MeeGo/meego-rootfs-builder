@@ -27,11 +27,11 @@ XLOG=/var/log/Xorg-meego.log
 [ -f /etc/default/meego-device ] && . /etc/default/meego-device
 
 MESA=${MEEGO_MESA:-/opt/mesa-kbase/lib/arm-linux-gnueabihf}
-if [ -z "$MEEGO_SOFTWARE" ] && [ -d "$MESA/dri" ]; then
-    export LD_LIBRARY_PATH="$MESA${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-    export LIBGL_DRIVERS_PATH="$MESA/dri"
-    # Mesa 26 GBM loads its backend from here, not from the system libgbm.
-    [ -d "$MESA/gbm" ] && export GBM_BACKENDS_PATH="$MESA/gbm"
+# Xorg is arm64 and needs an arm64 build in $MESA/aarch64-linux-gnu; the armhf
+# one in $MESA serves the MeeGo clients. ld.so skips the other arch's libs, and
+# each build's default dri/gbm paths are its own, so no driver path variables.
+if [ -z "$MEEGO_SOFTWARE" ] && [ -d "$MESA/aarch64-linux-gnu" ]; then
+    export LD_LIBRARY_PATH="$MESA/aarch64-linux-gnu:$MESA${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
     export vblank_mode=0
 else
     export MEEGO_SOFTWARE=1

@@ -37,12 +37,16 @@ Droidian's `mount-android.sh` falls back from the empty `vendor_b` to `vendor_a`
 
 ## Build and install
 
-The CSF Mesa (`-Dgbm=enabled -Dopengl=false -Dgles1=enabled`, see GPU below) is built on
-buildvm and goes in `input/titan2-elite/mesa-kbase-csf/lib`, stripped:
+The CSF Mesa (`-Dgbm=enabled -Dopengl=false -Dgles1=enabled -Dshader-cache=disabled`, see
+GPU below) is built on buildvm for both arches: armhf (`build-armhf`, MeeGo clients) goes in
+`input/titan2-elite/mesa-kbase-csf/lib`, arm64 (`build-arm64-native`, Xorg glamor, configured
+with `--libdir=lib/aarch64-linux-gnu -Dplatforms=`) in its `aarch64-linux-gnu` subdir. Both
+stripped:
 
     rsync -a ~/UT/mesa/deploy-csf-armhf.gbm/opt/mesa-kbase-csf/lib/ --exclude pkgconfig stage/lib/
+    rsync -a ~/UT/mesa/deploy-csf-arm64-native/opt/mesa-kbase-csf/lib/ --exclude pkgconfig stage/lib/
     find stage -name '*.so*' -type f -exec llvm-strip-21 --strip-unneeded {} +
-    rsync -a --delete stage/ build-pc:MeeGo/rootfs-builder-titan-native/input/titan2-elite/mesa-kbase-csf/
+    rsync -a --delete stage/ build-pc:MeeGo/rootfs-builder-multilib/input/titan2-elite/mesa-kbase-csf/
 
 On build-pc (`BUILD_HOST_NET=1` because root podman cannot create its bridge there):
 
@@ -52,7 +56,7 @@ On build-pc (`BUILD_HOST_NET=1` because root podman cannot create its bridge the
 On the phone, from UT on slot a, with the tarball, `init_boot_b.img`, `install-slotb.sh` and
 `meego-bootctl` in one directory:
 
-    ./install-slotb.sh rootfs debian-meego-bookworm-armhf-titan2-elite.tar.gz
+    ./install-slotb.sh rootfs debian-meego-forky-arm64-titan2-elite.tar.gz
     ./install-slotb.sh boot init_boot_b.img     # saves the old _b to /userdata/meego/backup-b
     ./install-slotb.sh activate 3               # slot b next, 3 tries
     sudo reboot

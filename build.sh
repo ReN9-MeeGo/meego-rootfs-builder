@@ -91,9 +91,11 @@ case "$FLAVOR" in
         "$(dirname "$0")/scripts/fetch-droidian-debs.sh"
         [ -d "device-overlay/$DEVICE" ] || { echo "Error: no device-overlay/$DEVICE"; exit 1; }
         # The Titan's CSF Mesa is built out of tree and too big for git.
-        if [ "$DEVICE" = titan2-elite ] &&
-           ! ls input/titan2-elite/mesa-kbase-csf/lib/libgallium-*.so >/dev/null 2>&1; then
-            echo "Error: no CSF Mesa in input/titan2-elite/mesa-kbase-csf/lib"
+        # Both arches: armhf for MeeGo, arm64 for Xorg.
+        if [ "$DEVICE" = titan2-elite ] && {
+           ! ls input/titan2-elite/mesa-kbase-csf/lib/libgallium-*.so >/dev/null 2>&1 ||
+           ! ls input/titan2-elite/mesa-kbase-csf/lib/aarch64-linux-gnu/libgallium-*.so >/dev/null 2>&1; }; then
+            echo "Error: no CSF Mesa in input/titan2-elite/mesa-kbase-csf/lib{,/aarch64-linux-gnu}"
             echo "  (see notes/titan2-elite-native.md, \"Build and install\")"
             exit 1
         fi
