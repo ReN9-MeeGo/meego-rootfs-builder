@@ -1,0 +1,106 @@
+Source: gconf
+Section: libs
+Priority: optional
+Maintainer: Adrian Bunk <bunk@debian.org>
+Build-Depends: debhelper-compat (= 13),
+               dh-python,
+               libglib2.0-dev (>= 2.31.0),
+               libdbus-1-dev (>= 1.0.0),
+               libdbus-glib-1-dev (>= 0.74),
+               libxml2-dev,
+               libpolkit-gobject-1-dev,
+               libldap2-dev,
+               intltool (>= 0.35.0),
+               libxml-parser-perl,
+               gettext,
+               python3,
+               xsltproc,
+               docbook-xsl,
+               gtk-doc-tools,
+               gobject-introspection,
+               libgirepository1.0-dev
+Standards-Version: 3.9.4
+Homepage: https://gitlab.gnome.org/Archive/gconf
+
+Package: gconf2
+Architecture: any
+Multi-Arch: foreign
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         default-dbus-session-bus | dbus-session-bus,
+         gconf-service (= ${binary:Version}),
+         psmisc,
+         ${python3:Depends}
+Suggests: gconf-defaults-service
+Description: GNOME configuration database system (support tools)
+ GConf is a configuration database system for storing application
+ preferences. It supports default or mandatory settings set by the
+ administrator, and changes to the database are instantly applied to all
+ running applications. It is written for the GNOME desktop but doesn't
+ require it.
+ .
+ This package contains the command line tools: gconftool and
+ gconf-merge-tree.
+ .
+ This package is for legacy applications and no longer used by GNOME.
+
+Package: gconf-service
+Architecture: any
+Multi-Arch: foreign
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         libgconf-2-4 (= ${binary:Version}),
+         gconf2-common (= ${source:Version})
+Breaks: gconf2-common (<< 3.2.3-2)
+Replaces: gconf2-common (<< 3.2.3-2)
+Description: GNOME configuration database system (D-Bus service)
+ GConf is a configuration database system for storing application
+ preferences. It supports default or mandatory settings set by the
+ administrator, and changes to the database are instantly applied to all
+ running applications. It is written for the GNOME desktop but doesn't
+ require it.
+ .
+ This package contains the D-Bus enabled daemon that is used internally 
+ by the GConf library to access configuration data.
+ .
+ This package is for legacy applications and no longer used by GNOME.
+
+Package: gconf2-common
+Architecture: all
+Multi-Arch: foreign
+Depends: ${misc:Depends},
+         ucf
+Breaks: libgconf2-4 (<< 3.2.3-2)
+Description: GNOME configuration database system (common files)
+ GConf is a configuration database system for storing application
+ preferences. It supports default or mandatory settings set by the
+ administrator, and changes to the database are instantly applied to all
+ running applications. It is written for the GNOME desktop but doesn't
+ require it.
+ .
+ This package contains the default configuration and localization files.
+ .
+ This package is for legacy applications and no longer used by GNOME.
+
+Package: libgconf-2-4
+Architecture: any
+Multi-Arch: same
+Pre-Depends: ${misc:Pre-Depends}
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         gconf2-common (= ${source:Version})
+Breaks: libgconf2-4 (<< 3.2.3-2),
+        gconf2 (<< 3.2.3-2),
+        libgconf2.0-cil (<< 2.24.2-3)
+Recommends: gconf-service
+Conflicts: libbonobo2-0 (<< 2.24)
+Description: GNOME configuration database system (shared libraries)
+ GConf is a configuration database system for storing application
+ preferences. It supports default or mandatory settings set by the
+ administrator, and changes to the database are instantly applied to all
+ running applications. It is written for the GNOME desktop but doesn't
+ require it.
+ .
+ This package contains the shared libraries.
+ .
+ This package is for legacy applications and no longer used by GNOME.

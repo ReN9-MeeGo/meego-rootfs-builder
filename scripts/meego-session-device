@@ -16,7 +16,8 @@
 #
 # Usage: meego-session-device [start|stop]
 
-DRM_HOOK=/usr/lib/arm-linux-gnueabihf/libdrm_cursor_hook.so
+# Literal $LIB: ld.so picks the build matching Xorg's arch (arm64 now).
+DRM_HOOK='/usr/$LIB/libdrm_cursor_hook.so'
 XLOG=/var/log/Xorg-meego.log
 
 # The kbase Mesa build gives Xorg glamor and DRI3 clients GL on Panfrost.

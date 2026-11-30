@@ -13,18 +13,21 @@ already in screen space, so the driver has to rescale them itself. The patch onl
 ever existed as an uncommitted working-tree diff on the phone's Droidian install;
 it is kept here so it survives.
 
-Build for the device (armhf bookworm, matching our Xorg's ABI 24.4):
+Build for the device (arm64 forky, matching Xorg 21.1.26, ABI 24.4).
+`-std=gnu17`: gcc 15 defaults to C23, where `src/common.h`'s `bool` typedef
+is an error.
 
 ```sh
 git clone https://github.com/meefik/xorg-input-mtev
 cd xorg-input-mtev && git checkout 045eda60
 git apply ../mtev-display-scale.patch
-podman run --rm --platform linux/arm/v7 -v "$PWD:/w" -w /w debian:bookworm-slim sh -c '
+podman run --rm --arch arm64 -v "$PWD:/w" -w /w debian:forky sh -c '
   apt-get update -qq &&
   apt-get install -y -qq build-essential xserver-xorg-dev libmtdev-dev pkg-config &&
-  make'
+  make OPTS="-g -Wall -fpic -O2 -std=gnu17" &&
+  strip --strip-unneeded obj/mtev.so'
 ```
 
 Then `obj/mtev.so` goes to
-`device-overlay/zinwa-q25/usr/lib/xorg/modules/input/mtev_drv.so`, driven by
+`device-overlay/mediatek-drm/usr/lib/xorg/modules/input/mtev_drv.so`, driven by
 `20-mtev.conf` in the same overlay.

@@ -57,6 +57,16 @@ mkshim aegis-enabler           armhf "0.0.32+0m8" "" "Inert shim — aegis exclu
 # fall back to the N9 Default target. Same version, so it replaces the DFL deb.
 mkshim libgconf2-6             armhf "2.16.0-2osso22+0m6" "libgconf-2-4" "Shim — Harmattan GConf client replaced by Debian libgconf-2-4"
 
+# t64 bridges (forky): Debian renamed these libs to <name>t64 and the new
+# packages Break the old name. The DFL debs still depend on the old name, so an
+# empty armhf <name> points at <name>t64. Epoch 5 beats Harmattan's own builds
+# of the same name in the DFL repo. Only libs the image took from Debian;
+# none of the symbols MeeGo imports from them changed with t64.
+for b in libasound2 libglib2.0-0 libmagic1 libmission-control-plugins0 \
+         liborc-0.4-0 libssl3 libtelepathy-glib0; do
+    mkshim "$b" armhf "5:0+t64bridge1" "${b}t64" "t64 bridge: $b -> ${b}t64"
+done
+
 # applauncherd metapackage ships ONLY directories, so dpkg "disappears" it under
 # force-overwrite (all its dirs owned by other packages). Harmless until an app
 # that Depends: applauncherd (camera-ui, music-suite, calc, accounts-ui -> the
@@ -82,10 +92,13 @@ mkapplauncherd
 # --- 2. dependency-stripped repacks (per repack-deps.json) ------------------
 # devicelock (drop aegis+tracker+commhistory), ohm-plugins-misc (drop telepathy/
 # osso-mission-control), sysinfod (drop libbb5/aegis), timed (drop libcellular-qt1
-# -> whole csd telephony stack). See repack-deps.json.
+# -> whole csd telephony stack), gstreamer0.10-plugins-good (drop libsoup2.4-1,
+# gone in forky; only souphttpsrc used it). See repack-deps.json.
 if [ -f "$REPACK" ] && [ -d "$DFLDIR" ]; then
+    mkdir -p "$TMP/repacked"
     for p in applauncherd-launcher duicontrolpanel libtracker-sparql tracker \
-             devicelock ohm-plugins-misc sysinfod timed; do
+             devicelock ohm-plugins-misc sysinfod timed \
+             gstreamer0.10-plugins-good; do
         src="$(ls "$DFLDIR/${p}_"*.deb 2>/dev/null | head -1 || true)"
         [ -n "$src" ] || { echo "  WARN: $p not found in $DFLDIR, skipping"; continue; }
         python3 "$REPACK" -i "$src" -o "$TMP/repacked" -c "$HERE/repack-deps.json" >/dev/null

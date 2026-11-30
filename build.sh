@@ -6,8 +6,8 @@
 set -e
 
 # Default values
-ARCHITECTURE="armhf"
-SUITE="bookworm"
+ARCHITECTURE="arm64"
+SUITE="forky"
 MIRROR="http://deb.debian.org/debian"
 OUTPUT_DIR="output"
 IMAGE_NAME="meego-rebuild-rootfs"
@@ -54,8 +54,8 @@ while [[ $# -gt 0 ]]; do
             echo "Usage: $0 [OPTIONS]"
             echo ""
             echo "Options:"
-            echo "  -a, --architecture    Target architecture (default: armhf)"
-            echo "  -s, --suite          Debian suite (default: bookworm)"
+            echo "  -a, --architecture    Native architecture (default: arm64; MeeGo itself stays armhf)"
+            echo "  -s, --suite          Debian suite (default: forky)"
             echo "  -m, --mirror         Debian mirror (default: http://deb.debian.org/debian)"
             echo "  -o, --output         Output directory (default: output)"
             echo "  -n, --name           Image name (default: meego-rebuild-rootfs)"
@@ -64,7 +64,6 @@ while [[ $# -gt 0 ]]; do
             echo "  -h, --help           Show this help message"
             echo ""
             echo "Examples:"
-            echo "  $0 --architecture armhf --suite bookworm"
             echo "  $0 --flavor device       # + lxc-android / hybris-usb, no kernel"
             echo "  $0 --flavor device --device titan2-elite"
             exit 0

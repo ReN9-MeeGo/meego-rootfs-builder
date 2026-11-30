@@ -1,0 +1,43 @@
+#!/usr/bin/make -f
+# Debian gconf 3.2.6-8 rebuilt for forky: cdbs is gone there, so plain dh.
+# Only the runtime packages MeeGo uses; no gtk-doc, introspection or defaults service.
+export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,defs -Wl,--as-needed
+include /usr/share/dpkg/architecture.mk
+GC := pkglibdir=/usr/lib/$(DEB_HOST_MULTIARCH)/gconf
+
+%:
+	dh $@ --with python3
+
+debian/gconf-schemas.8: debian/gconf-schemas.xml
+	xsltproc --nonet -o debian/ /usr/share/sgml/docbook/stylesheet/xsl/nwalsh/manpages/docbook.xsl $<
+
+override_dh_auto_configure:
+	dh_auto_configure -- --libexecdir=/usr/lib/$(DEB_HOST_MULTIARCH)/gconf \
+		--disable-orbit --disable-gtk-doc --disable-introspection --disable-static \
+		--disable-defaults-service
+
+override_dh_auto_build: debian/gconf-schemas.8
+	dh_auto_build -- $(GC)
+
+override_dh_auto_install:
+	dh_auto_install -- $(GC)
+
+override_dh_install:
+	dh_install
+	rm -rf debian/gconf2/usr/share/man/man1/gsettings-schema-convert.1 debian/gconf2/usr/bin/gsettings-schema-convert
+
+override_dh_python3:
+	dh_python3 -pgconf2 --shebang=/usr/bin/python3
+
+override_dh_makeshlibs:
+	dh_makeshlibs -pgconf-service -Xbackend
+	dh_makeshlibs -plibgconf-2-4 -V"libgconf-2-4 (>= 2.31.1), gconf-service"
+
+override_dh_installdocs:
+	dh_installdocs
+	dh_installdocs -pgconf2 doc/FAQ.txt NEWS README TODO
+
+override_dh_missing:
+	dh_missing --list-missing
+
+override_dh_auto_test:

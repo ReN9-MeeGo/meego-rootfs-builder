@@ -1,5 +1,10 @@
-{{- $architecture := or .architecture "armhf" }}
-{{- $suite := or .suite "bookworm" }}
+{{- /* arm64 Debian with armhf as a foreign arch that holds only the prebuilt
+       MeeGo (DFL61) userland. Both arches come from the same suite: dpkg needs
+       Multi-Arch: same libraries at one version across arches. */}}
+{{- $architecture := or .architecture "arm64" }}
+{{- $suite := or .suite "forky" }}
+{{- /* Arch qualifier for MeeGo packages; also valid on a plain armhf build. */}}
+{{- $m := ":armhf" }}
 {{- $mirror := or .mirror "http://deb.debian.org/debian" }}
 {{- /* Flavor selects the target: "qemu" (default) builds a self-contained
        bootable image for qemu-system-arm -M virt; "device" targets a Halium
@@ -31,9 +36,18 @@ actions:
     mirror: {{ $mirror }}
     variant: minbase
 
+{{- if ne $architecture "armhf" }}
+
+  - action: run
+    chroot: true
+    command: dpkg --add-architecture armhf && apt-get update -qq
+{{- end }}
+
   - action: apt
     packages:
       - apt-utils
+      # setup-user.sh; not in forky minbase any more.
+      - adduser
       - dpkg-dev
 
   # The 2011-era MeeGo packages and modern Debian frequently ship the same files
@@ -56,7 +70,8 @@ actions:
       - dbus
       - initramfs-tools
       - ifupdown
-      - isc-dhcp-client
+      # ifupdown's DHCP client; forky dropped isc-dhcp-client.
+      - dhcpcd-base
       - iproute2
 
 {{- if eq $flavor "qemu" }}
@@ -70,7 +85,11 @@ actions:
 
   - action: apt
     packages:
+{{- if eq $architecture "arm64" }}
+      - linux-image-arm64
+{{- else }}
       - linux-image-armmp
+{{- end }}
 {{- end }}
 
   # Create directory for local packages
@@ -100,14 +119,28 @@ actions:
   - action: overlay
     source: packages-extra
     destination: /opt/meego-packages
+
+  # Debian packages forky dropped that MeeGo still links: gconf (rebuilt, see
+  # src/gconf-forky) and bookworm's libpcre3 (timed, libpcrecpp0).
+  - action: overlay
+    source: packages-forky
+    destination: /opt/meego-packages
+{{- if ne $architecture "armhf" }}
+
+  # Repack the MeeGo debs: "Architecture: all" ones as armhf (as all they
+  # would count as arm64), and prelinked ELFs back to REL relocations, which
+  # forky's glibc needs on ARM. Before the Droidian overlay, whose all
+  # packages are meant for the native arch.
+  - action: run
+    chroot: false
+    command: sh $RECIPEDIR/scripts/dfl-fixup.sh $ROOTDIR/opt/meego-packages
+{{- end }}
 {{- if eq $flavor "device" }}
 
   # Droidian/Halium bring-up packages, into the SAME local repo so apt resolves
-  # their Debian deps (lxc, dmsetup, cpio, isc-dhcp-server, net-tools) normally.
-  # Refresh with scripts/fetch-droidian-debs.sh; that script documents why only
-  # these are taken as-is from Droidian's archive (it is Debian forky/sid, so
-  # most of its armhf binaries want GLIBC symbols bookworm doesn't have) and
-  # that parse-android-dynparts is a local bookworm rebuild.
+  # their Debian deps (lxc, dmsetup, cpio, udhcpd, net-tools) normally.
+  # Refresh with scripts/fetch-droidian-debs.sh. Droidian is forky-based, so
+  # its arm64 builds install as-is.
   - action: overlay
     source: packages-droidian
     destination: /opt/meego-packages
@@ -135,6 +168,11 @@ actions:
     chroot: true
     command: echo "deb [trusted=yes] file:///opt/meego-packages ./" >> /etc/apt/sources.list
 
+  # Debian wins over the Harmattan builds of Debian packages in the DFL repo.
+  - action: run
+    chroot: true
+    script: scripts/setup-apt-pins.sh
+
   - action: run
     chroot: true
     script: scripts/setup-user.sh
@@ -150,7 +188,7 @@ actions:
 
   - action: run
     chroot: true
-    command: ln -sf true /usr/bin/aegisfs && ln -sf arm-linux-gnueabihf/ld-linux-armhf.so.3 /usr/lib/ld-linux.so.3 && ln -sf libEGL.so.1 /usr/lib/arm-linux-gnueabihf/libEGL.so && ln -sf libGLESv2.so.2 /usr/lib/arm-linux-gnueabihf/libGLESv2.so
+    command: mkdir -p /usr/lib/arm-linux-gnueabihf && ln -sf true /usr/bin/aegisfs && ln -sf arm-linux-gnueabihf/ld-linux-armhf.so.3 /usr/lib/ld-linux.so.3 && ln -sf libEGL.so.1 /usr/lib/arm-linux-gnueabihf/libEGL.so && ln -sf libGLESv2.so.2 /usr/lib/arm-linux-gnueabihf/libGLESv2.so
 
   # The blanco theme content (index.theme, meegotouch/duihome, app icons) lives
   # in meegotouchtheme-nokia + -icons, which meegotouchhome-nokia's deps don't
@@ -164,13 +202,18 @@ actions:
 
   - action: apt
     packages:
+      # Mesa for both arches: MeeGo clients (armhf) and Xorg/glamor (native).
       - libegl1
       - libegl-mesa0
       - libgl1-mesa-dri
       - libgles2
-      - meegotouchhome-nokia
-      - meegotouchtheme-nokia
-      - meegotouchtheme-nokia-icons
+      - libegl1{{ $m }}
+      - libegl-mesa0{{ $m }}
+      - libgl1-mesa-dri{{ $m }}
+      - libgles2{{ $m }}
+      - meegotouchhome-nokia{{ $m }}
+      - meegotouchtheme-nokia{{ $m }}
+      - meegotouchtheme-nokia-icons{{ $m }}
 
   # Real MeeGo apps for testing (self-contained, no dead web services), plus
   # applauncherd so the launcher icons (Exec=/usr/bin/invoker ...) actually work.
@@ -183,26 +226,26 @@ actions:
   # pre-links the device libraries that need them, so without it applauncherd.bin
   # dies with "libtracker-common.so.0: cannot open shared object file" and every
   # .launch app -- Settings among them -- fails to start. Nothing runs the
-  # indexer daemon. The version pin matters: Debian's tracker 3.4.2 is newer, so
+  # indexer daemon. The version pin matters: Debian's tracker is newer, so
   # plain "tracker" resolves to it.
   - action: apt
     packages:
-      - applauncherd
-      - tracker=0.10.37-1maemo4+0m8
-      - notes
-      - calc
-      - clock
-      - duicontrolpanel
-      - duicontrolpanel-aboutapplet
-      - duicontrolpanel-displayapplet
+      - applauncherd{{ $m }}
+      - tracker{{ $m }}=0.10.37-1maemo4+0m8
+      - notes{{ $m }}
+      - calc{{ $m }}
+      - clock{{ $m }}
+      - duicontrolpanel{{ $m }}
+      - duicontrolpanel-aboutapplet{{ $m }}
+      - duicontrolpanel-displayapplet{{ $m }}
       # Real en_US translations. Without a language pack the apps fall back to
       # the "-l10n-engineering-english" source strings, which libmeegotouch
       # renders wrapped in "!! ... !!" untranslated markers. Pair with
       # /meegotouch/i18n/language=en_US (set in meego-session). l10n-app-common
       # ships common_en_US.qm with the shared qtn_comm_* strings (e.g. the app
       # names qtn_comm_appname_note/_cloc used by the launcher tiles).
-      - l10n-pack-en-us
-      - l10n-app-common
+      - l10n-pack-en-us{{ $m }}
+      - l10n-app-common{{ $m }}
 
   # Real N9 UI stack, captured live from the device (device-reference/runtime-stack.md):
   # the compositing window manager (+mdecorator), the system UI (status bar / lock
@@ -217,14 +260,16 @@ actions:
   # (repack-deps.json) to drop its aegis + tracker + commhistory subtree.
   - action: apt
     packages:
-      - mcompositor
-      - system-ui
-      - libmeegotouch-bin
-      - meegotouchtheme
-      - system-ui-theme-nokia
-      - meego-im-uiserver
-      - meego-im-context
-      - devicelock
+      - mcompositor{{ $m }}
+      - system-ui{{ $m }}
+      - libmeegotouch-bin{{ $m }}
+      - meegotouchtheme{{ $m }}
+      - system-ui-theme-nokia{{ $m }}
+      - meego-im-uiserver{{ $m }}
+      - meego-im-context{{ $m }}
+      - devicelock{{ $m }}
+      # devicelock links libcrypt.so.1, which forky's libc6 no longer pulls in.
+      - libcrypt1{{ $m }}
 
   # Device daemons — installed best-effort so the binaries exist (mce drives display
   # blank + orientation, sensord = accelerometer, dsme = device state, ohm = resource
@@ -234,23 +279,23 @@ actions:
   # the modem/telephony/telepathy subtrees.
   - action: apt
     packages:
-      - mce
-      - dsme
-      - sensord
-      - ohm
-      - ohm-plugins-misc
-      - profiled
+      - mce{{ $m }}
+      - dsme{{ $m }}
+      - sensord{{ $m }}
+      - ohm{{ $m }}
+      - ohm-plugins-misc{{ $m }}
+      - profiled{{ $m }}
       # Battery.* ContextKit keys (status-bar battery indicator). Talks libbmeipc
       # to bme; on UT the bme is src/bme-shim (ut-overlay/usr/sbin/bme-shim).
-      - context-battery
+      - context-battery{{ $m }}
       # src/audio-shim (MainVolume1 + resource manager) runs its PA client on
       # the glib main loop.
-      - libpulse-mainloop-glib0
+      - libpulse-mainloop-glib0{{ $m }}
       # Feedback daemon: Sailfish ngfd with the N9's events (src/ngfd, in
       # packages-extra); most events play WAVs from meego-ui-tones.
-      - ngfd
-      - meego-ui-tones
-      - m-ringtones
+      - ngfd{{ $m }}
+      - meego-ui-tones{{ $m }}
+      - m-ringtones{{ $m }}
 
   # Offline stock apps to populate the launcher grid. These pull the tracker / accounts
   # / telephony client chains (acceptable). Their `tracker (>= 0.10.29)` dependency is
@@ -259,14 +304,14 @@ actions:
   # A separate apt action so a single app failure doesn't take down the UI stack above.
   - action: apt
     packages:
-      - gallery
-      - mediaviewer
-      - camera-ui
-      - music-suite
-      - video-suite
-      - office-tools
-      - calendar
-      - contacts
+      - gallery{{ $m }}
+      - mediaviewer{{ $m }}
+      - camera-ui{{ $m }}
+      - music-suite{{ $m }}
+      - video-suite{{ $m }}
+      - office-tools{{ $m }}
+      - calendar{{ $m }}
+      - contacts{{ $m }}
 
   # X11 stack for UI testing on the qemu virt display (virtio-gpu / modesetting).
   # Software GL (llvmpipe) via libgl1-mesa-dri already installed above.

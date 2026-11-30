@@ -1,4 +1,7 @@
 #!/bin/sh
+# Bookworm armhf only. The forky arm64 rootfs uses Xorg 21.1.26's own glamor,
+# which already has the BGRA change; glamor-stale-oom.patch still applies to it
+# and is not in the image yet.
 # Builds Debian bookworm's libglamoregl.so with the patches below, in
 # buildvm's bookworm armhf chroot. Usage: build.sh [chroot]
 #

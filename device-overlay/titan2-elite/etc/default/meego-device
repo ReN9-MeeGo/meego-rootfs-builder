@@ -6,6 +6,9 @@ MEEGO_HWC_SERVICES=vendor.hwcomposer-3-2
 # CSF Mesa (Panfrost on kbase), built with GBM for Xorg's glamor on card0.
 # MEEGO_SOFTWARE=1 falls back to llvmpipe.
 MEEGO_MESA=/opt/mesa-kbase-csf/lib
+# The CSF Mesa is armhf-only so far and Xorg is now arm64: software until
+# an arm64 build exists.
+MEEGO_SOFTWARE=1
 # hwcomposer fails to init natively and init restarts it every ~5 s, each
 # time taking DRM master; a stub over the binary keeps it off card0.
 MEEGO_HWC_STUB=/vendor/bin/hw/android.hardware.graphics.composer@3.2-service

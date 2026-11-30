@@ -70,5 +70,10 @@
     "remove": [
       "libcellular-qt1"
     ]
+  },
+  "gstreamer0.10-plugins-good": {
+    "remove": [
+      "libsoup2.4-1"
+    ]
   }
 }
