@@ -1,0 +1,3 @@
+Headers and hybris.c from droidmedia (Apache-2.0), https://github.com/sailfishos/droidmedia,
+at the commit in UPSTREAM. hybris.c loads /system/lib64/libdroidmedia.so through libhybris;
+only droidmedia-host uses it.
