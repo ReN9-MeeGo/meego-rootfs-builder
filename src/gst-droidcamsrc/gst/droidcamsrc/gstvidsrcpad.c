@@ -87,12 +87,13 @@ gst_droid_cam_src_vidsrc_setcaps (GstPad * pad, GstCaps * caps)
     return FALSE;
   }
 
-  GST_OBJECT_LOCK (src);
-  camera_params_set_video_size (src->camera_params, width, height);
-  GST_OBJECT_UNLOCK (src);
+  /* Recording converts preview frames, so only the output format is set here. */
+  if (!gst_camera_buffer_pool_set_output (src->video_pool, caps)) {
+    GST_ELEMENT_ERROR (src, STREAM, FORMAT, ("Unsupported format"), (NULL));
+    return FALSE;
+  }
 
-  /* TODO: We are not yet setting framerate */
-  return klass->set_camera_params (src);
+  return TRUE;
 }
 
 static GstCaps *
@@ -105,13 +106,7 @@ gst_droid_cam_src_vidsrc_getcaps (GstPad * pad)
 
   GST_OBJECT_LOCK (src);
 
-  if (src->camera_params) {
-    GST_LOG_OBJECT (src, "caps from camera parameters");
-    caps = camera_params_get_video_caps (src->camera_params);
-  } else {
-    GST_LOG_OBJECT (src, "caps from template");
-    caps = gst_caps_copy (gst_pad_get_pad_template_caps (pad));
-  }
+  caps = gst_caps_copy (gst_pad_get_pad_template_caps (pad));
 
   GST_OBJECT_UNLOCK (src);
 
@@ -159,14 +154,14 @@ gst_droid_cam_src_vidsrc_activatepush (GstPad * pad, gboolean active)
     /* Then we start our task */
     GST_PAD_STREAM_LOCK (pad);
 
-    g_mutex_lock (&src->video_lock);
+    dc_mutex_lock (&src->video_lock);
     src->video_task_running = TRUE;
 
     started = gst_pad_start_task (pad, gst_droid_cam_src_vidsrc_loop, pad);
     if (!started) {
       src->video_task_running = FALSE;
 
-      g_mutex_unlock (&src->video_lock);
+      dc_mutex_unlock (&src->video_lock);
 
       GST_PAD_STREAM_UNLOCK (pad);
 
@@ -176,19 +171,19 @@ gst_droid_cam_src_vidsrc_activatepush (GstPad * pad, gboolean active)
       return FALSE;
     }
 
-    g_mutex_unlock (&src->video_lock);
+    dc_mutex_unlock (&src->video_lock);
 
     GST_PAD_STREAM_UNLOCK (pad);
   } else {
     GST_DEBUG_OBJECT (src, "stopping task");
 
-    g_mutex_lock (&src->video_lock);
+    dc_mutex_lock (&src->video_lock);
 
     src->video_task_running = FALSE;
 
-    g_cond_signal (&src->video_cond);
+    dc_cond_signal (&src->video_cond);
 
-    g_mutex_unlock (&src->video_lock);
+    dc_mutex_unlock (&src->video_lock);
 
     gst_pad_stop_task (pad);
 
@@ -221,24 +216,32 @@ gst_droid_cam_src_vidsrc_loop (gpointer data)
   GST_LOG_OBJECT (src, "loop");
 
   /* TODO: caps renegotiation */
-  g_mutex_lock (&src->video_lock);
+  dc_mutex_lock (&src->video_lock);
   if (!src->video_task_running) {
-    g_mutex_unlock (&src->video_lock);
+    dc_mutex_unlock (&src->video_lock);
 
     GST_DEBUG_OBJECT (src, "task not running");
     return;
   }
 
-  g_cond_wait (&src->video_cond, &src->video_lock);
+  while (src->video_task_running && g_queue_is_empty (src->video_queue)) {
+    dc_mutex_lock (&src->video_capture_status_lock);
+    if (src->video_capture_status == VIDEO_CAPTURE_STOPPING) {
+      dc_mutex_unlock (&src->video_capture_status_lock);
+      break;
+    }
+    dc_mutex_unlock (&src->video_capture_status_lock);
+    dc_cond_wait (&src->video_cond, &src->video_lock);
+  }
 
   if (!src->video_task_running) {
-    g_mutex_unlock (&src->video_lock);
+    dc_mutex_unlock (&src->video_lock);
 
     GST_DEBUG_OBJECT (src, "task not running");
     return;
   }
 
-  g_mutex_lock (&src->video_capture_status_lock);
+  dc_mutex_lock (&src->video_capture_status_lock);
   GST_LOG_OBJECT (src, "video capture status %d", src->video_capture_status);
 
   switch (src->video_capture_status) {
@@ -254,8 +257,8 @@ gst_droid_cam_src_vidsrc_loop (gpointer data)
        */
 
       GST_DEBUG_OBJECT (src, "video recording has been stopped already");
-      g_mutex_unlock (&src->video_capture_status_lock);
-      g_mutex_unlock (&src->video_lock);
+      dc_mutex_unlock (&src->video_capture_status_lock);
+      dc_mutex_unlock (&src->video_lock);
       return;
 
     case VIDEO_CAPTURE_STARTING:
@@ -270,14 +273,17 @@ gst_droid_cam_src_vidsrc_loop (gpointer data)
       break;
   }
 
-  g_mutex_unlock (&src->video_capture_status_lock);
+  dc_mutex_unlock (&src->video_capture_status_lock);
 
   if (stop_recording) {
     goto stop_recording;
   }
 
   buffer = g_queue_pop_head (src->video_queue);
-  g_mutex_unlock (&src->video_lock);
+  dc_mutex_unlock (&src->video_lock);
+
+  if (!buffer)
+    return;
 
   if (send_new_segment) {
     GST_DEBUG_OBJECT (src, "sending new segment");
@@ -287,9 +293,9 @@ gst_droid_cam_src_vidsrc_loop (gpointer data)
       GST_WARNING_OBJECT (src, "failed to push new segment");
     }
 
-    g_mutex_lock (&src->video_capture_status_lock);
+    dc_mutex_lock (&src->video_capture_status_lock);
     src->video_capture_status = VIDEO_CAPTURE_RUNNING;
-    g_mutex_unlock (&src->video_capture_status_lock);
+    dc_mutex_unlock (&src->video_capture_status_lock);
   }
 
   GST_LOG_OBJECT (src, "pushing buffer %p", buffer);
@@ -297,12 +303,12 @@ gst_droid_cam_src_vidsrc_loop (gpointer data)
   ret = gst_pad_push (src->vidsrc, buffer);
 
   if (ret != GST_FLOW_OK) {
-    g_mutex_lock (&src->video_lock);
+    dc_mutex_lock (&src->video_lock);
 
-    g_mutex_lock (&src->video_capture_status_lock);
+    dc_mutex_lock (&src->video_capture_status_lock);
     src->video_capture_status = VIDEO_CAPTURE_ERROR;
-    g_cond_signal (&src->video_capture_status_cond);
-    g_mutex_unlock (&src->video_capture_status_lock);
+    dc_cond_signal (&src->video_capture_status_cond);
+    dc_mutex_unlock (&src->video_capture_status_lock);
 
     while (src->video_queue->length > 0) {
       buffer = g_queue_pop_head (src->video_queue);
@@ -310,7 +316,7 @@ gst_droid_cam_src_vidsrc_loop (gpointer data)
       gst_buffer_unref (buffer);
     }
 
-    g_mutex_unlock (&src->video_lock);
+    dc_mutex_unlock (&src->video_lock);
 
     gst_pad_pause_task (src->vidsrc);
 
@@ -335,10 +341,10 @@ stop_recording:
     GST_WARNING_OBJECT (src, "failed to send EOS to video branch");
   }
 
-  g_mutex_lock (&src->video_capture_status_lock);
+  dc_mutex_lock (&src->video_capture_status_lock);
   src->video_capture_status = VIDEO_CAPTURE_STOPPED;
-  g_cond_signal (&src->video_capture_status_cond);
-  g_mutex_unlock (&src->video_capture_status_lock);
+  dc_cond_signal (&src->video_capture_status_cond);
+  dc_mutex_unlock (&src->video_capture_status_lock);
 
   while (src->video_queue->length > 0) {
     buffer = g_queue_pop_head (src->video_queue);
@@ -346,7 +352,7 @@ stop_recording:
     gst_buffer_unref (buffer);
   }
 
-  g_mutex_unlock (&src->video_lock);
+  dc_mutex_unlock (&src->video_lock);
 
   GST_DEBUG_OBJECT (src, "pushed %d video frames", src->num_video_frames);
 }
@@ -389,7 +395,8 @@ gst_droid_cam_src_vidsrc_negotiate (GstDroidCamSrc * src)
     gst_caps_unref (caps);
 
     /* Use default. */
-    caps = gst_caps_new_simple (GST_DROID_CAM_SRC_VIDEO_CAPS_NAME,
+    caps = gst_caps_new_simple ("video/x-raw-yuv",
+        "format", GST_TYPE_FOURCC, GST_MAKE_FOURCC ('I', '4', '2', '0'),
         "width", G_TYPE_INT, DEFAULT_VIDEO_WIDTH,
         "height", G_TYPE_INT, DEFAULT_VIDEO_HEIGHT,
         "framerate", GST_TYPE_FRACTION, DEFAULT_FPS, 1, NULL);

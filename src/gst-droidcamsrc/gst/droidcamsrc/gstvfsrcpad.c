@@ -21,7 +21,7 @@
 #include "gstdroidcamsrc.h"
 #include "cameraparams.h"
 #include <gst/video/video.h>
-#include <gst/gstnativebuffer.h>
+#include "convert.h"
 
 GST_DEBUG_CATEGORY_STATIC (droidvfsrc_debug);
 #define GST_CAT_DEFAULT droidvfsrc_debug
@@ -83,6 +83,11 @@ gst_droid_cam_src_vfsrc_activatepush (GstPad * pad, gboolean active)
     /* Then we start our task */
     GST_PAD_STREAM_LOCK (pad);
 
+    /* before the task starts, or its first pop sees a flushing pool and pauses */
+    GST_CAMERA_BUFFER_POOL_LOCK (src->pool);
+    src->pool->flushing = FALSE;
+    GST_CAMERA_BUFFER_POOL_UNLOCK (src->pool);
+
     started = gst_vf_src_pad_start_task (pad);
     if (!started) {
       GST_CAMERA_BUFFER_POOL_LOCK (src->pool);
@@ -95,10 +100,6 @@ gst_droid_cam_src_vfsrc_activatepush (GstPad * pad, gboolean active)
       gst_pad_stop_task (pad);
       return FALSE;
     }
-
-    GST_CAMERA_BUFFER_POOL_LOCK (src->pool);
-    src->pool->flushing = FALSE;
-    GST_CAMERA_BUFFER_POOL_UNLOCK (src->pool);
 
     GST_PAD_STREAM_UNLOCK (pad);
 
@@ -155,16 +156,33 @@ gst_droid_cam_src_vfsrc_setcaps (GstPad * pad, GstCaps * caps)
 
   fps = fps_n / fps_d;
 
+  if (!gst_camera_buffer_pool_set_output (src->pool, caps)) {
+    GST_ELEMENT_ERROR (src, STREAM, FORMAT, ("Unsupported format"), (NULL));
+    return FALSE;
+  }
+
+  /* The HAL only does its own sizes: take the closest one and scale. */
   GST_OBJECT_LOCK (src);
+  camera_params_pick_size (src->camera_params, "preview-size-values", width,
+      height, &width, &height);
   camera_params_set_viewfinder_size (src->camera_params, width, height);
-  camera_params_set_viewfinder_fps (src->camera_params, fps);
+  {
+    /* the HAL rejects the whole parameter set over a rate it does not list */
+    gchar *f = g_strdup_printf ("%d", fps);
+    if (camera_params_has_value (src->camera_params,
+            "preview-frame-rate-values", f))
+      camera_params_set_viewfinder_fps (src->camera_params, fps);
+    g_free (f);
+  }
+  camera_params_set (src->camera_params, "preview-format", "yuv420sp");
   GST_OBJECT_UNLOCK (src);
 
+  GST_DEBUG_OBJECT (src, "HAL preview size %dx%d", width, height);
+
   if (klass->set_camera_params (src)) {
-    /* buffer pool needs to know about FPS */
+    gst_droid_cam_src_update_preview_size (src);
 
     GST_CAMERA_BUFFER_POOL_LOCK (src->pool);
-    /* TODO: Make sure we are not overwriting a previous value. */
     src->pool->buffer_duration =
         gst_util_uint64_scale_int (GST_SECOND, fps_d, fps_n);
     src->pool->fps_n = fps_n;
@@ -187,24 +205,14 @@ gst_droid_cam_src_vfsrc_getcaps (GstPad * pad)
 
   GST_OBJECT_LOCK (src);
 
+  caps = gst_caps_copy (gst_pad_get_pad_template_caps (pad));
   if (src->camera_params) {
-    int x;
-    uint len;
-
-    caps = camera_params_get_viewfinder_caps (src->camera_params);
-    len = gst_caps_get_size (caps);
-
+    guint x;
     GST_CAMERA_BUFFER_POOL_LOCK (src->pool);
-
-    for (x = 0; x < len; x++) {
-      GstStructure *s = gst_caps_get_structure (caps, x);
-      gst_structure_set (s, "orientation-angle", G_TYPE_INT,
-          src->pool->orientation, NULL);
-    }
-
+    for (x = 0; x < gst_caps_get_size (caps); x++)
+      gst_structure_set (gst_caps_get_structure (caps, x),
+          "orientation-angle", G_TYPE_INT, src->pool->orientation, NULL);
     GST_CAMERA_BUFFER_POOL_UNLOCK (src->pool);
-  } else {
-    caps = gst_caps_copy (gst_pad_get_pad_template_caps (pad));
   }
 
   GST_OBJECT_UNLOCK (src);
@@ -284,59 +292,21 @@ gst_droid_cam_src_vfsrc_loop (gpointer data)
   GstDroidCamSrc *src = GST_DROID_CAM_SRC (GST_OBJECT_PARENT (pad));
   GstDroidCamSrcClass *klass = GST_DROID_CAM_SRC_GET_CLASS (src);
   GstCameraBufferPool *pool = gst_camera_buffer_pool_ref (src->pool);
-  GstNativeBuffer *buff;
+  GstBuffer *buff;
   GstFlowReturn ret;
   GList *events = NULL;
 
   GST_LOG_OBJECT (src, "loop");
 
-  GST_CAMERA_BUFFER_POOL_LOCK (pool);
+  buff = gst_camera_buffer_pool_pop (pool);
+  gst_camera_buffer_pool_unref (pool);
 
-  if (pool->flushing) {
-
-    GST_CAMERA_BUFFER_POOL_UNLOCK (pool);
-
-    goto pool_flushing;
+  if (!buff) {
+    GST_DEBUG_OBJECT (src, "pool is flushing. pausing task");
+    gst_pad_pause_task (pad);
+    return;
   }
 
-  GST_CAMERA_BUFFER_POOL_UNLOCK (pool);
-
-  g_mutex_lock (&pool->app_lock);
-  if (pool->app_queue->length > 0) {
-    buff = g_queue_pop_head (pool->app_queue);
-
-    g_mutex_unlock (&pool->app_lock);
-
-    goto push_buffer;
-  }
-
-  GST_LOG_OBJECT (src, "empty app queue. waiting for buffer");
-  g_cond_wait (&pool->app_cond, &pool->app_lock);
-  GST_LOG_OBJECT (src, "done waiting for buffer");
-
-  if (pool->app_queue->length == 0) {
-    /* pool is flushing. */
-    g_mutex_unlock (&pool->app_lock);
-
-    goto pool_flushing;
-  }
-
-  buff = g_queue_pop_head (pool->app_queue);
-
-  g_mutex_unlock (&pool->app_lock);
-  goto push_buffer;
-
-pool_flushing:
-  /* pause task. */
-  gst_camera_buffer_pool_unref (src->pool);
-
-  GST_DEBUG_OBJECT (src, "pool is flushing. pausing task");
-  gst_pad_pause_task (pad);
-  return;
-
-push_buffer:
-  /* push buffer */
-  gst_camera_buffer_pool_unref (src->pool);
   if (G_UNLIKELY (src->send_new_segment)) {
     GST_DEBUG_OBJECT (src, "sending new segment event");
 
@@ -348,28 +318,21 @@ push_buffer:
   }
 
   GST_OBJECT_LOCK (src);
-
-  if (src->events) {
-    events = src->events;
-    src->events = NULL;
-  }
-
+  events = src->events;
+  src->events = NULL;
   GST_OBJECT_UNLOCK (src);
 
   while (events) {
-    GstEvent *ev = g_list_nth_data (events, 0);
-    events = g_list_remove (events, ev);
+    GstEvent *ev = events->data;
+    events = g_list_delete_link (events, events);
     GST_DEBUG_OBJECT (src, "pushed event %" GST_PTR_FORMAT, ev);
-
     gst_pad_push_event (src->vfsrc, ev);
   }
 
-  g_list_free (events);
-
-  klass->update_segment (src, GST_BUFFER (buff));
+  klass->update_segment (src, buff);
 
   GST_LOG_OBJECT (src, "pushing buffer %p", buff);
-  ret = gst_pad_push (pad, GST_BUFFER (buff));
+  ret = gst_pad_push (pad, buff);
 
   if (ret != GST_FLOW_OK) {
     goto pause;
@@ -434,7 +397,8 @@ gst_droid_cam_src_vfsrc_negotiate (GstDroidCamSrc * src)
 
     /* Use default. */
     GST_CAMERA_BUFFER_POOL_LOCK (src->pool);
-    caps = gst_caps_new_simple (GST_NATIVE_BUFFER_NAME,
+    caps = gst_caps_new_simple ("video/x-raw-yuv",
+        "format", GST_TYPE_FOURCC, GST_MAKE_FOURCC ('U', 'Y', 'V', 'Y'),
         "width", G_TYPE_INT, DEFAULT_VF_WIDTH,
         "height", G_TYPE_INT, DEFAULT_VF_HEIGHT,
         "framerate", GST_TYPE_FRACTION, DEFAULT_FPS, 1,

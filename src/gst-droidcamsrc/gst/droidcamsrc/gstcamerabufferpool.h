@@ -17,72 +17,46 @@
  * Boston, MA 02111-1307, USA.
  */
 
+/* Viewfinder frames for the droidmedia backend: the HAL's NV21 preview callback frames,
+ * scaled and converted to the negotiated raw format and queued for the vfsrc task.
+ * (Upstream handed gralloc buffers to the HAL as a preview window instead.) */
+
 #ifndef __GST_CAMERA_BUFFER_POOL_H__
 #define __GST_CAMERA_BUFFER_POOL_H__
 
 #include <gst/gst.h>
-#include <gst/gstminiobject.h>
-#include <hardware/camera.h>
-#include <gst/gstgralloc.h>
-
+#include "glibcompat.h"
 
 G_BEGIN_DECLS
 
 typedef struct _GstCameraBufferPool GstCameraBufferPool;
-typedef struct _GstCameraBufferPoolClass GstCameraBufferPoolClass;
 
-#define GST_TYPE_CAMERA_BUFFER_POOL            (gst_camera_buffer_pool_get_type())
-#define GST_IS_CAMERA_BUFFER_POOL(obj)         (G_TYPE_CHECK_INSTANCE_TYPE ((obj), GST_TYPE_CAMERA_BUFFER_POOL))
-#define GST_IS_CAMERA_BUFFER_POOL_CLASS(klass) (G_TYPE_CHECK_CLASS_TYPE ((klass), GST_TYPE_CAMERA_BUFFER_POOL))
-#define GST_CAMERA_BUFFER_POOL_GET_CLASS(obj)  (G_TYPE_INSTANCE_GET_CLASS ((obj), GST_TYPE_CAMERA_BUFFER_POOL, GstCameraBufferPoolClass))
-#define GST_CAMERA_BUFFER_POOL(obj)            (G_TYPE_CHECK_INSTANCE_CAST ((obj), GST_TYPE_CAMERA_BUFFER_POOL, GstCameraBufferPool))
-#define GST_CAMERA_BUFFER_POOL_CLASS(klass)    (G_TYPE_CHECK_CLASS_CAST ((klass), GST_TYPE_CAMERA_BUFFER_POOL, GstCameraBufferPoolClass))
-
-#define GST_CAMERA_BUFFER_POOL_LOCK(p) g_mutex_lock (&p->lock)
-#define GST_CAMERA_BUFFER_POOL_UNLOCK(p) g_mutex_unlock (&p->lock)
-
-#define GST_DROID_CAM_SRC_CROP_QDATA "GstDroidCamSrcCropData"
+/* One mutex guards the whole pool, including the queue the vfsrc task waits on. */
+#define GST_CAMERA_BUFFER_POOL_LOCK(p) dc_mutex_lock (&(p)->lock)
+#define GST_CAMERA_BUFFER_POOL_UNLOCK(p) dc_mutex_unlock (&(p)->lock)
 
 struct _GstCameraBufferPool {
-  GstMiniObject parent;
-
-  GstGralloc *gralloc;
+  volatile gint refcount;
   GstElement *src;
 
-  GMutex lock;
-
-  GPtrArray *buffers;
-  GMutex buffers_lock;
-
-  /* Queue for HAL */
-  GQueue *hal_queue;
-  GCond hal_cond;
-  GMutex hal_lock;
-
-  /* Queue for APP */
+  DcMutex lock;
+  DcCond cond;
   GQueue *app_queue;
-  GMutex app_lock;
-  GCond app_cond;
 
-  struct preview_stream_ops window;
-
+  /* frames kept for a slow consumer; older ones are dropped */
   int count;
+
+  /* HAL preview size (NV21) */
+  gint in_width;
+  gint in_height;
+
+  /* negotiated output */
+  GstCaps *caps;
+  guint32 fourcc;
   gint width;
   gint height;
-  gint format;
 
-  gint top;
-  gint left;
-  gint right;
-  gint bottom;
-
-  gint swap_interval;
-
-  int64_t last_timestamp;
-
-  gint usage;
-
-  int frames;
+  guint64 frames;
   gboolean flushing;
 
   GstClockTime buffer_duration;
@@ -91,32 +65,31 @@ struct _GstCameraBufferPool {
   int orientation;
 };
 
-struct _GstCameraBufferPoolClass {
-  GstMiniObjectClass parent_class;
-};
+GstCameraBufferPool *gst_camera_buffer_pool_new (GstElement * src);
+GstCameraBufferPool *gst_camera_buffer_pool_ref (GstCameraBufferPool * pool);
+void gst_camera_buffer_pool_unref (GstCameraBufferPool * pool);
 
-GType           gst_camera_buffer_pool_get_type           (void);
+/* HAL preview size, as the HAL reports it after set_parameters. */
+void gst_camera_buffer_pool_set_input (GstCameraBufferPool * pool, gint width, gint height);
+/* Output raw caps (fixed video/x-raw-yuv). */
+gboolean gst_camera_buffer_pool_set_output (GstCameraBufferPool * pool, GstCaps * caps);
 
-GstCameraBufferPool *gst_camera_buffer_pool_new (GstElement * src, GstGralloc * gralloc);
+/* Converts one NV21 preview frame to the output caps; NULL while flushing. */
+GstBuffer *gst_camera_buffer_pool_convert (GstCameraBufferPool * pool, const guint8 * data,
+    gsize size);
+/* From the preview callback: converts one NV21 frame and queues it. */
+void gst_camera_buffer_pool_push_frame (GstCameraBufferPool * pool, const guint8 * data,
+    gsize size);
 
-void gst_camera_buffer_pool_unlock_hal_queue (GstCameraBufferPool * pool);
+/* Waits for a frame; NULL once the pool is flushing. */
+GstBuffer *gst_camera_buffer_pool_pop (GstCameraBufferPool * pool);
+
 void gst_camera_buffer_pool_unlock_app_queue (GstCameraBufferPool * pool);
 void gst_camera_buffer_pool_drain_app_queue (GstCameraBufferPool * pool);
 void gst_camera_buffer_pool_clear (GstCameraBufferPool * pool);
-G_INLINE_FUNC GstCameraBufferPool *gst_camera_buffer_pool_ref (GstCameraBufferPool * pool);
-G_INLINE_FUNC void gst_camera_buffer_pool_unref (GstCameraBufferPool * pool);
 
-static inline GstCameraBufferPool *
-gst_camera_buffer_pool_ref (GstCameraBufferPool * pool)
-{
-  return (GstCameraBufferPool *) gst_mini_object_ref (GST_MINI_OBJECT_CAST (pool));
-}
-
-static inline void
-gst_camera_buffer_pool_unref (GstCameraBufferPool * pool)
-{
-  gst_mini_object_unref (GST_MINI_OBJECT_CAST (pool));
-}
+/* Running time of src's clock now, or GST_CLOCK_TIME_NONE. */
+GstClockTime gst_camera_buffer_pool_now (GstElement * src);
 
 G_END_DECLS
 

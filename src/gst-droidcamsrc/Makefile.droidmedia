@@ -1,0 +1,51 @@
+# droidcamsrc for the MeeGo container: GStreamer 0.10 from the Harmattan SDK, camera through
+# libdroidmedia-remote (src/droidmedia-remote) instead of the in-process Android HAL.
+#
+#   make -f Makefile.droidmedia      -> build/libgstdroidcamsrc.so (into /usr/lib/gstreamer-0.10)
+#
+# libgstbasecamerabinsrc-0.10 is not in the SDK sysroot: it links against the copy in the
+# built rootfs (ROOTFS), with the matching 0.10.22 headers vendored under compat/.
+MADDE    ?= $(HOME)/QtSDK/Madde
+TC       ?= $(MADDE)/toolchains/arm-2009q3-67-arm-none-linux-gnueabi-x86_64-unknown-linux-gnu/arm-2009q3-67/bin/arm-none-linux-gnueabi-
+SYSROOT  ?= $(MADDE)/sysroots/harmattan_sysroot_10.2011.34-1_slim
+ROOTFS   ?= $(HOME)/MeeGo/rootfs-builder-debos/output/debian-meego-bookworm
+DMR      ?= ../droidmedia-remote
+
+CC       := $(TC)gcc
+CXX      := $(TC)g++
+INC      := $(SYSROOT)/usr/include
+CPPFLAGS := -Icompat -I$(DMR)/droidmedia -I$(INC)/gstreamer-0.10 -I$(INC)/glib-2.0 \
+            -I$(SYSROOT)/usr/lib/glib-2.0/include -I$(INC)/libxml2 \
+            -DVERSION='"0.0.0+droidmedia"' \
+            -DPACKAGE='"gst-droidcamsrc"' -DPACKAGE_NAME='"gst-droidcamsrc"'
+COMMON   := --sysroot=$(SYSROOT) -O2 -g -fPIC -Wall -Wno-psabi -Wno-unused-parameter
+CFLAGS   := $(COMMON) -std=gnu99
+CXXFLAGS := $(COMMON)
+LIBS     := $(DMR)/libdroidmedia-remote.so $(ROOTFS)/usr/lib/libgstbasecamerabinsrc-0.10.so.0 \
+            -lgstphotography-0.10 -lgsttag-0.10 -lgstinterfaces-0.10 -lgstvideo-0.10 -lgstbase-0.10 \
+            -lgstreamer-0.10 -lgobject-2.0 -lgthread-2.0 -lglib-2.0 -lexif -lpthread
+
+SRCDIR   := gst/droidcamsrc
+OBJS     := $(addprefix build/,plugin.o gstdroidcamsrc.o gstcamerabufferpool.o convert.o \
+            cameraparams.o enums.o gstvfsrcpad.o gstimgsrcpad.o gstvidsrcpad.o \
+            gstphotoiface.o exif.o gstcamerasettings.o)
+
+all: build/libgstdroidcamsrc.so
+
+build/%.o: $(SRCDIR)/%.c $(wildcard $(SRCDIR)/*.h)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
+
+build/%.o: $(SRCDIR)/%.cc $(wildcard $(SRCDIR)/*.h)
+	@mkdir -p build
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c -o $@ $<
+
+# libdroidmedia-remote has no soname path: it is found in /usr/lib at run time
+build/libgstdroidcamsrc.so: $(OBJS)
+	$(CXX) --sysroot=$(SYSROOT) -shared -Wl,--no-undefined -Wl,--allow-shlib-undefined \
+	  -o $@ $(OBJS) $(LIBS)
+
+clean:
+	rm -rf build
+
+.PHONY: all clean

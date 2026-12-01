@@ -84,7 +84,10 @@ gst_droid_cam_src_imgsrc_setcaps (GstPad * pad, GstCaps * caps)
   }
 
   GST_OBJECT_LOCK (src);
+  camera_params_pick_size (src->camera_params, "picture-size-values", width,
+      height, &width, &height);
   camera_params_set_capture_size (src->camera_params, width, height);
+  GST_DEBUG_OBJECT (src, "HAL picture size %dx%d", width, height);
   GST_OBJECT_UNLOCK (src);
 
   return klass->set_camera_params (src);
@@ -100,11 +103,8 @@ gst_droid_cam_src_imgsrc_getcaps (GstPad * pad)
 
   GST_OBJECT_LOCK (src);
 
-  if (src->camera_params) {
-    caps = camera_params_get_capture_caps (src->camera_params);
-  } else {
-    caps = gst_caps_copy (gst_pad_get_pad_template_caps (pad));
-  }
+  /* any size: setcaps maps it to the closest HAL picture size */
+  caps = gst_caps_copy (gst_pad_get_pad_template_caps (pad));
 
   GST_OBJECT_UNLOCK (src);
 
@@ -152,14 +152,14 @@ gst_droid_cam_src_imgsrc_activatepush (GstPad * pad, gboolean active)
     /* Then we start our task */
     GST_PAD_STREAM_LOCK (pad);
 
-    g_mutex_lock (&src->img_lock);
+    dc_mutex_lock (&src->img_lock);
     src->img_task_running = TRUE;
 
     started = gst_pad_start_task (pad, gst_droid_cam_src_imgsrc_loop, pad);
     if (!started) {
       src->img_task_running = FALSE;
 
-      g_mutex_unlock (&src->img_lock);
+      dc_mutex_unlock (&src->img_lock);
 
       GST_PAD_STREAM_UNLOCK (pad);
 
@@ -169,20 +169,20 @@ gst_droid_cam_src_imgsrc_activatepush (GstPad * pad, gboolean active)
       return FALSE;
     }
 
-    g_mutex_unlock (&src->img_lock);
+    dc_mutex_unlock (&src->img_lock);
 
     GST_PAD_STREAM_UNLOCK (pad);
 
   } else {
     GST_DEBUG_OBJECT (src, "stopping task");
 
-    g_mutex_lock (&src->img_lock);
+    dc_mutex_lock (&src->img_lock);
 
     src->img_task_running = FALSE;
 
-    g_cond_signal (&src->img_cond);
+    dc_cond_signal (&src->img_cond);
 
-    g_mutex_unlock (&src->img_lock);
+    dc_mutex_unlock (&src->img_lock);
 
     gst_pad_stop_task (pad);
 
@@ -214,14 +214,14 @@ gst_droid_cam_src_imgsrc_loop (gpointer data)
 
   GST_DEBUG_OBJECT (src, "loop");
 
-  g_mutex_lock (&src->img_lock);
+  dc_mutex_lock (&src->img_lock);
 
   if (src->image_renegotiate) {
     /* TODO: handle renegotiation */
   }
 
   if (!src->img_task_running) {
-    g_mutex_unlock (&src->img_lock);
+    dc_mutex_unlock (&src->img_lock);
 
     GST_DEBUG_OBJECT (src, "task not running");
     return;
@@ -229,22 +229,23 @@ gst_droid_cam_src_imgsrc_loop (gpointer data)
 
   if (src->img_queue->length > 0) {
     buffer = g_queue_pop_head (src->img_queue);
-    g_mutex_unlock (&src->img_lock);
+    dc_mutex_unlock (&src->img_lock);
 
     goto push_buffer;
   }
 
-  g_cond_wait (&src->img_cond, &src->img_lock);
+  while (src->img_task_running && g_queue_is_empty (src->img_queue))
+    dc_cond_wait (&src->img_cond, &src->img_lock);
 
   if (!src->img_task_running) {
-    g_mutex_unlock (&src->img_lock);
+    dc_mutex_unlock (&src->img_lock);
 
     GST_DEBUG_OBJECT (src, "task not running");
     return;
   }
 
   buffer = g_queue_pop_head (src->img_queue);
-  g_mutex_unlock (&src->img_lock);
+  dc_mutex_unlock (&src->img_lock);
 
 push_buffer:
   /* TODO: Do we need a new segment each time? */

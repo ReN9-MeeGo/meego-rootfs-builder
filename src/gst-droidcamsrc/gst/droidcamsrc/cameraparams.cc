@@ -25,6 +25,7 @@
 #include <vector>
 #include <cstring>
 #include <cstdlib>
+#include <cstdio>
 #include "gstdroidcamsrc.h"
 
 G_BEGIN_DECLS;
@@ -366,7 +367,7 @@ camera_params_get_int (struct camera_params *params, const char *key)
 {
   std::map < std::string, std::vector < std::string > >::iterator iter =
       params->items.find (key);
-  if (iter->second.size () == 0) {
+  if (iter == params->items.end () || iter->second.size () == 0) {
     return 0;
   }
 
@@ -380,6 +381,82 @@ camera_params_set_int (struct camera_params *params, const char *key, int val)
   stream << val;
 
   camera_params_set (params, key, stream.str ().c_str ());
+}
+
+/* Of the sizes listed under key, the smallest one with the requested aspect ratio
+ * that covers width x height; else the smallest that covers it; else the largest.
+ * Leaves out_w/out_h at the request when the HAL lists nothing. */
+void
+camera_params_pick_size (struct camera_params *params, const char *key,
+    int width, int height, int *out_w, int *out_h)
+{
+  std::map < std::string, std::vector < std::string > >::iterator sizes =
+      params->items.find (key);
+  long best[3] = { 0, 0, 0 };
+  int bw[3] = { 0, 0, 0 }, bh[3] = { 0, 0, 0 };
+
+  *out_w = width;
+  *out_h = height;
+  if (sizes == params->items.end () || width <= 0 || height <= 0)
+    return;
+
+  for (std::vector < std::string >::iterator size = sizes->second.begin ();
+      size != sizes->second.end (); size++) {
+    int w = 0, h = 0;
+    if (sscanf (size->c_str (), "%dx%d", &w, &h) != 2 || w <= 0 || h <= 0)
+      continue;
+
+    long area = (long) w * h;
+    bool covers = w >= width && h >= height;
+    /* aspect within 2% */
+    bool aspect = labs ((long) w * height - (long) h * width) * 50 <
+        (long) h * width;
+
+    if (covers && aspect && (!best[0] || area < best[0])) {
+      best[0] = area; bw[0] = w; bh[0] = h;
+    }
+    if (covers && (!best[1] || area < best[1])) {
+      best[1] = area; bw[1] = w; bh[1] = h;
+    }
+    if (area > best[2]) {
+      best[2] = area; bw[2] = w; bh[2] = h;
+    }
+  }
+
+  for (int i = 0; i < 3; i++) {
+    if (best[i]) {
+      *out_w = bw[i];
+      *out_h = bh[i];
+      return;
+    }
+  }
+}
+
+/* "WxH" value of key, FALSE when missing. */
+gboolean
+camera_params_get_size (struct camera_params *params, const char *key,
+    int *width, int *height)
+{
+  std::map < std::string, std::vector < std::string > >::iterator iter =
+      params->items.find (key);
+  if (iter == params->items.end () || iter->second.size () == 0)
+    return FALSE;
+  return sscanf (iter->second[0].c_str (), "%dx%d", width, height) == 2;
+}
+
+/* TRUE when key lists val among its values. */
+gboolean
+camera_params_has_value (struct camera_params *params, const char *key,
+    const char *val)
+{
+  std::map < std::string, std::vector < std::string > >::iterator iter =
+      params->items.find (key);
+  if (iter == params->items.end ())
+    return FALSE;
+  for (unsigned x = 0; x < iter->second.size (); x++)
+    if (iter->second[x] == val)
+      return TRUE;
+  return FALSE;
 }
 
 G_END_DECLS;

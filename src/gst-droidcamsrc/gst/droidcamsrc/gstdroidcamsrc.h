@@ -22,8 +22,10 @@
 
 #include <gst/gst.h>
 
-#include <hardware/camera.h>
-#include "gst/gstgralloc.h"
+#include <droidmedia.h>
+#include <droidmediacamera.h>
+#include <droidmediaconstants.h>
+#include "glibcompat.h"
 #include "gstcamerabufferpool.h"
 #ifndef GST_USE_UNSTABLE_API
 #define GST_USE_UNSTABLE_API
@@ -88,17 +90,17 @@ struct _GstDroidCamSrcCameraInfo {
 struct _GstDroidCamSrc {
   GstBin parent;
 
-  GstGralloc *gralloc;
-  struct hw_module_t *hwmod;
-  camera_module_t *cam;
-
-  struct hw_device_t *cam_dev;
-  camera_device_t *dev;
+  /* open camera, NULL otherwise */
+  DroidMediaCamera *dev;
+  DroidMediaCameraConstants c;
+  DroidMediaCameraCallbacks callbacks;
 
   struct camera_params *camera_params;
-  GMutex params_lock;
+  DcMutex params_lock;
 
   GstCameraBufferPool *pool;
+  /* recording: preview frames converted to the vidsrc caps */
+  GstCameraBufferPool *video_pool;
 
   gint user_camera_device;
   gint camera_device;
@@ -116,33 +118,33 @@ struct _GstDroidCamSrc {
   gboolean send_new_segment;
 
   gboolean capturing;
-  GMutex capturing_mutex;
+  DcMutex capturing_mutex;
 
   gboolean image_renegotiate;
   gboolean video_renegotiate;
 
   GQueue *img_queue;
-  GCond img_cond;
-  GMutex img_lock;
+  DcCond img_cond;
+  DcMutex img_lock;
   gboolean img_task_running;
 
   GQueue *video_queue;
-  GCond video_cond;
-  GMutex video_lock;
+  DcCond video_cond;
+  DcMutex video_lock;
   gboolean video_task_running;
 
-  GMutex pushed_video_frames_lock;
-  GCond pushed_video_frames_cond;
+  DcMutex pushed_video_frames_lock;
+  DcCond pushed_video_frames_cond;
   int pushed_video_frames;
 
-  GMutex video_capture_status_lock;
-  GCond video_capture_status_cond;
+  DcMutex video_capture_status_lock;
+  DcCond video_capture_status_cond;
 
   VideoCaptureStatus video_capture_status;
 
   int num_video_frames;
-  GMutex num_video_frames_lock;
-  GCond num_video_frames_cond;
+  DcMutex num_video_frames_lock;
+  DcCond num_video_frames_cond;
 
   gboolean capture_start_sent;
   gboolean capture_end_sent;
@@ -176,6 +178,8 @@ GType gst_droid_cam_src_get_type (void);
 
 void gst_droid_cam_src_start_autofocus (GstDroidCamSrc * src);
 void gst_droid_cam_src_stop_autofocus (GstDroidCamSrc * src);
+/* Reads the preview size back from the HAL into the viewfinder pool. */
+void gst_droid_cam_src_update_preview_size (GstDroidCamSrc * src);
 
 G_END_DECLS
 

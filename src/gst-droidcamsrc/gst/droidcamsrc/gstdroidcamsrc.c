@@ -22,16 +22,15 @@
 #endif /* HAVE_CONFIG_H */
 
 #include "gstdroidcamsrc.h"
-#include "gstcameramemory.h"
+#include "convert.h"
 
-#include <hardware/hardware.h>
 #ifndef GST_USE_UNSTABLE_API
 #define GST_USE_UNSTABLE_API
 #include <gst/basecamerabinsrc/gstbasecamerasrc.h>
 #undef GST_USE_UNSTABLE_API
 #endif /* GST_USE_UNSTABLE_API */
 #include <stdlib.h>
-#include <gst/gstnativebuffer.h>
+#include <string.h>
 #include "cameraparams.h"
 #include <gst/video/video.h>
 #include "enums.h"
@@ -54,7 +53,8 @@ static GstStaticPadTemplate vfsrc_template =
 GST_STATIC_PAD_TEMPLATE (GST_BASE_CAMERA_SRC_VIEWFINDER_PAD_NAME,
     GST_PAD_SRC,
     GST_PAD_ALWAYS,
-    GST_STATIC_CAPS (GST_NATIVE_BUFFER_NAME ","
+    GST_STATIC_CAPS ("video/x-raw-yuv, format = (fourcc) "
+        DROIDCAMSRC_RAW_FORMATS ", "
         "framerate = (fraction) [ 0, MAX ], "
         "width = (int) [ 1, MAX ], height = (int) [ 1, MAX ], "
         "orientation-angle = {-1, 0, 90, 180, 270}"));
@@ -71,7 +71,8 @@ static GstStaticPadTemplate vidsrc_template =
 GST_STATIC_PAD_TEMPLATE (GST_BASE_CAMERA_SRC_VIDEO_PAD_NAME,
     GST_PAD_SRC,
     GST_PAD_ALWAYS,
-    GST_STATIC_CAPS (GST_DROID_CAM_SRC_VIDEO_CAPS_NAME ","
+    GST_STATIC_CAPS ("video/x-raw-yuv, format = (fourcc) "
+        DROIDCAMSRC_RAW_FORMATS ", "
         "framerate = (fraction) [ 0, MAX ], "
         "width = (int) [ 1, MAX ], height = (int) [ 1, MAX ] "));
 
@@ -115,20 +116,18 @@ static void gst_droid_cam_src_stop_video_capture (GstDroidCamSrc * src);
 static void gst_droid_cam_src_apply_image_noise_reduction (GstDroidCamSrc *
     src);
 
-static void gst_droid_cam_src_data_callback (int32_t msg_type,
-    const camera_memory_t * mem, unsigned int index,
-    camera_frame_metadata_t * metadata, void *user_data);
-
-static void gst_droid_cam_src_data_timestamp_callback (int64_t timestamp,
-    int32_t msg_type, const camera_memory_t * data, unsigned int index,
-    void *user);
-
-static void gst_droid_cam_src_notify_callback (int32_t msg_type,
-    int32_t ext1, int32_t ext2, void *user);
+static void gst_droid_cam_src_shutter_cb (void *user);
+static void gst_droid_cam_src_focus_cb (void *user, int arg);
+static void gst_droid_cam_src_focus_move_cb (void *user, int arg);
+static void gst_droid_cam_src_error_cb (void *user, int arg);
+static void gst_droid_cam_src_compressed_image_cb (void *user,
+    DroidMediaData * mem);
+static void gst_droid_cam_src_preview_frame_cb (void *user,
+    DroidMediaData * mem);
 
 static void gst_droid_cam_src_handle_compressed_image (GstDroidCamSrc * src,
-    const camera_memory_t * mem, unsigned int index,
-    camera_frame_metadata_t * metadata);
+    DroidMediaData * mem);
+static void gst_droid_cam_src_close_camera (GstDroidCamSrc * src);
 
 static gboolean gst_droid_cam_src_finish_capture (GstDroidCamSrc * src);
 static void gst_droid_cam_src_update_max_zoom (GstDroidCamSrc * src);
@@ -138,7 +137,6 @@ static void gst_droid_cam_src_set_recording_hint (GstDroidCamSrc * src,
     gboolean apply);
 #endif
 
-static void gst_droid_cam_src_free_video_buffer (gpointer data);
 static void gst_droid_cam_src_send_capture_start (GstDroidCamSrc * src);
 static void gst_droid_cam_src_send_capture_end (GstDroidCamSrc * src);
 static void gst_droid_cam_src_boilerplate_init (GType type);
@@ -161,12 +159,6 @@ enum
 };
 
 static guint droidcamsrc_signals[LAST_SIGNAL];
-
-typedef struct
-{
-  GstBuffer *buffer;
-  GstDroidCamSrc *src;
-} GstDroidCamSrcVideoBufferData;
 
 typedef struct
 {
@@ -298,11 +290,8 @@ gst_droid_cam_src_init (GstDroidCamSrc * src, GstDroidCamSrcClass * gclass)
 {
   GST_OBJECT_FLAG_SET (src, GST_ELEMENT_IS_SOURCE);
 
-  src->gralloc = NULL;
-  src->cam = NULL;
   src->dev = NULL;
-  src->hwmod = NULL;
-  src->cam_dev = NULL;
+  src->video_pool = NULL;
   src->user_camera_device = DEFAULT_CAMERA_DEVICE;
   src->camera_device = DEFAULT_CAMERA_DEVICE;
   src->mode = DEFAULT_MODE;
@@ -321,34 +310,34 @@ gst_droid_cam_src_init (GstDroidCamSrc * src, GstDroidCamSrcClass * gclass)
   gst_segment_init (&src->segment, GST_FORMAT_TIME);
 
   src->capturing = FALSE;
-  g_mutex_init (&src->capturing_mutex);
+  dc_mutex_init (&src->capturing_mutex);
 
   src->image_renegotiate = TRUE;
   src->video_renegotiate = TRUE;
 
-  g_mutex_init (&src->params_lock);
+  dc_mutex_init (&src->params_lock);
 
-  g_mutex_init (&src->img_lock);
-  g_cond_init (&src->img_cond);
+  dc_mutex_init (&src->img_lock);
+  dc_cond_init (&src->img_cond);
   src->img_task_running = FALSE;
   src->img_queue = g_queue_new ();
 
   src->video_task_running = FALSE;
-  g_mutex_init (&src->video_lock);
-  g_cond_init (&src->video_cond);
+  dc_mutex_init (&src->video_lock);
+  dc_cond_init (&src->video_cond);
   src->video_queue = g_queue_new ();
 
   src->pushed_video_frames = 0;
-  g_mutex_init (&src->pushed_video_frames_lock);
-  g_cond_init (&src->pushed_video_frames_cond);
+  dc_mutex_init (&src->pushed_video_frames_lock);
+  dc_cond_init (&src->pushed_video_frames_cond);
 
   src->video_capture_status = VIDEO_CAPTURE_STOPPED;
-  g_mutex_init (&src->video_capture_status_lock);
-  g_cond_init (&src->video_capture_status_cond);
+  dc_mutex_init (&src->video_capture_status_lock);
+  dc_cond_init (&src->video_capture_status_cond);
 
   src->num_video_frames = 0;
-  g_mutex_init (&src->num_video_frames_lock);
-  g_cond_init (&src->num_video_frames_cond);
+  dc_mutex_init (&src->num_video_frames_lock);
+  dc_cond_init (&src->num_video_frames_cond);
 
   src->device_info[0].orientation =
       GST_DROID_CAM_SRC_SENSOR_MOUNT_ANGLE_UNKNOWN;
@@ -383,27 +372,28 @@ gst_droid_cam_src_finalize (GObject * object)
     src->events = NULL;
   }
 
-  g_mutex_clear (&src->params_lock);
+  dc_mutex_clear (&src->params_lock);
 
-  g_mutex_clear (&src->capturing_mutex);
+  dc_mutex_clear (&src->capturing_mutex);
 
-  g_mutex_clear (&src->img_lock);
-  g_cond_clear (&src->img_cond);
+  dc_mutex_clear (&src->img_lock);
+  dc_cond_clear (&src->img_cond);
 
-  g_queue_free_full (src->img_queue, (GDestroyNotify) gst_buffer_unref);
+  g_queue_foreach (src->img_queue, (GFunc) gst_buffer_unref, NULL);
+  g_queue_free (src->img_queue);
 
-  g_mutex_clear (&src->video_lock);
-  g_cond_clear (&src->video_cond);
+  dc_mutex_clear (&src->video_lock);
+  dc_cond_clear (&src->video_cond);
   g_queue_free (src->video_queue);
 
-  g_mutex_clear (&src->pushed_video_frames_lock);
-  g_cond_clear (&src->pushed_video_frames_cond);
+  dc_mutex_clear (&src->pushed_video_frames_lock);
+  dc_cond_clear (&src->pushed_video_frames_cond);
 
-  g_mutex_clear (&src->video_capture_status_lock);
-  g_cond_clear (&src->video_capture_status_cond);
+  dc_mutex_clear (&src->video_capture_status_lock);
+  dc_cond_clear (&src->video_capture_status_cond);
 
-  g_cond_clear (&src->num_video_frames_cond);
-  g_mutex_clear (&src->num_video_frames_lock);
+  dc_cond_clear (&src->num_video_frames_cond);
+  dc_mutex_clear (&src->num_video_frames_lock);
 
   gst_camera_settings_destroy (src->settings);
   src->settings = NULL;
@@ -513,9 +503,7 @@ gst_droid_cam_src_set_property (GObject * object, guint prop_id,
 static gboolean
 gst_droid_cam_src_setup_pipeline (GstDroidCamSrc * src)
 {
-  int err = 0;
   int id;
-  gchar *cam_id = NULL;
   gchar *params = NULL;
 
   GST_DEBUG_OBJECT (src, "setup pipeline for camera %d", src->camera_device);
@@ -530,29 +518,26 @@ gst_droid_cam_src_setup_pipeline (GstDroidCamSrc * src)
     goto cleanup;
   }
 
-  /* We assume camera id 0 is back and 1 is front */
-  cam_id = g_strdup_printf ("%i", id);
-  err = src->cam->common.methods->open (src->hwmod, cam_id, &src->cam_dev);
-  g_free (cam_id);
-
-  if (err != 0) {
+  src->dev = droid_media_camera_connect (id);
+  if (!src->dev) {
     GST_ELEMENT_ERROR (src, LIBRARY, INIT,
-        ("failed to open camera device %d: %d", src->camera_device, err),
-        (NULL));
+        ("failed to open camera device %d", src->camera_device), (NULL));
     goto cleanup;
   }
 
-  src->dev = (camera_device_t *) src->cam_dev;
-
-  g_mutex_lock (&src->params_lock);
-  params = src->dev->ops->get_parameters (src->dev);
-  src->camera_params = camera_params_from_string (params);
-  if (src->dev->ops->put_parameters) {
-    src->dev->ops->put_parameters (src->dev, params);
-  } else {
+  dc_mutex_lock (&src->params_lock);
+  params = droid_media_camera_get_parameters (src->dev);
+  if (params) {
+    src->camera_params = camera_params_from_string (params);
     free (params);
   }
-  g_mutex_unlock (&src->params_lock);
+  dc_mutex_unlock (&src->params_lock);
+
+  if (!src->camera_params) {
+    GST_ELEMENT_ERROR (src, LIBRARY, INIT,
+        ("failed to read camera parameters"), (NULL));
+    goto cleanup;
+  }
 
   gst_photo_iface_init_ev_comp (src);
   gst_photo_iface_settings_to_params (src);
@@ -574,73 +559,57 @@ gst_droid_cam_src_setup_pipeline (GstDroidCamSrc * src)
   return TRUE;
 
 cleanup:
-  gst_droid_cam_src_tear_down_pipeline (src);
+  gst_droid_cam_src_close_camera (src);
   return FALSE;
 }
 
 static gboolean
 gst_droid_cam_src_probe_camera (GstDroidCamSrc * src)
 {
-  int err;
   int num_of_cameras;
-  struct camera_info info;
+  DroidMediaCameraInfo info;
   int x;
 
   GST_DEBUG_OBJECT (src, "probe camera");
 
-  src->gralloc = gst_gralloc_new ();
-  if (!src->gralloc) {
-    GST_ELEMENT_ERROR (src, LIBRARY, INIT, ("Could not initialize gralloc"),
+  if (!droid_media_init ()) {
+    GST_ELEMENT_ERROR (src, LIBRARY, INIT, ("Could not initialize droidmedia"),
         (NULL));
     goto cleanup;
   }
 
-  src->pool = gst_camera_buffer_pool_new (GST_ELEMENT (src), src->gralloc);
+  droid_media_camera_constants_init (&src->c);
 
-  err =
-      hw_get_module (CAMERA_HARDWARE_MODULE_ID,
-      (const hw_module_t **) &src->hwmod);
-  if (err != 0) {
-    GST_ELEMENT_ERROR (src, LIBRARY, INIT, ("Could not get camera handle: %d",
-            err), (NULL));
-    goto cleanup;
-  }
+  src->pool = gst_camera_buffer_pool_new (GST_ELEMENT (src));
+  src->video_pool = gst_camera_buffer_pool_new (GST_ELEMENT (src));
 
-  if (src->hwmod->module_api_version < HARDWARE_DEVICE_API_VERSION (0, 0)
-      || src->hwmod->module_api_version > HARDWARE_DEVICE_API_VERSION (1, 0xFF)) {
-    GST_ELEMENT_ERROR (src, LIBRARY, INIT, ("Unknown camera API version 0x%x",
-            src->hwmod->module_api_version), (NULL));
-    goto cleanup;
-  }
-
-  src->cam = (camera_module_t *) src->hwmod;
-
-  num_of_cameras = src->cam->get_number_of_cameras ();
+  num_of_cameras = droid_media_camera_get_number_of_cameras ();
   GST_INFO_OBJECT (src, "number of cameras: %d", num_of_cameras);
 
-  if (num_of_cameras > 2) {
-    GST_ELEMENT_ERROR (src, LIBRARY, INIT, ("number of cameras is more than 2"),
-        (NULL));
+  if (num_of_cameras <= 0) {
+    GST_ELEMENT_ERROR (src, LIBRARY, INIT, ("no cameras found"), (NULL));
     goto cleanup;
   }
 
   for (x = 0; x < num_of_cameras; x++) {
     int dev;
-    err = src->cam->get_camera_info (x, &info);
-    if (err != 0) {
-      GST_WARNING_OBJECT (src, "Error %d getting camera %d info", err, x);
+    if (!droid_media_camera_get_info (&info, x)) {
+      GST_WARNING_OBJECT (src, "Error getting camera %d info", x);
       continue;
     }
 
-    /* Now we have info. Let's fill our structs */
-    if (info.facing == CAMERA_FACING_BACK) {
+    if (info.facing == DROID_MEDIA_CAMERA_FACING_BACK) {
       dev = 0;
-    } else if (info.facing == CAMERA_FACING_FRONT) {
+    } else if (info.facing == DROID_MEDIA_CAMERA_FACING_FRONT) {
       dev = 1;
     } else {
       GST_WARNING_OBJECT (src, "Unknown camera %d", x);
       continue;
     }
+
+    /* first camera of each facing wins; phones list extra lenses after them */
+    if (src->device_info[dev].id != -1)
+      continue;
 
     src->device_info[dev].id = x;
     src->device_info[dev].orientation = info.orientation;
@@ -657,55 +626,89 @@ cleanup:
   return FALSE;
 }
 
+/* Closes the camera; the pools and the probe results stay. */
+static void
+gst_droid_cam_src_close_camera (GstDroidCamSrc * src)
+{
+  if (src->dev) {
+    droid_media_camera_disconnect (src->dev);
+    src->dev = NULL;
+  }
+
+  GST_OBJECT_LOCK (src);
+  if (src->camera_params) {
+    camera_params_free (src->camera_params);
+    src->camera_params = NULL;
+  }
+  GST_OBJECT_UNLOCK (src);
+}
+
 static void
 gst_droid_cam_src_tear_down_pipeline (GstDroidCamSrc * src)
 {
   GST_DEBUG_OBJECT (src, "tear down pipeline");
 
-  if (src->dev) {
-    src->cam_dev->close (src->cam_dev);
-    src->cam_dev = NULL;
-  }
+  gst_droid_cam_src_close_camera (src);
 
   if (src->pool) {
     gst_camera_buffer_pool_unref (src->pool);
     src->pool = NULL;
   }
 
-  if (src->gralloc) {
-    gst_gralloc_unref (src->gralloc);
-    src->gralloc = NULL;
+  if (src->video_pool) {
+    gst_camera_buffer_pool_unref (src->video_pool);
+    src->video_pool = NULL;
   }
 
-  if (src->camera_params) {
-    camera_params_free (src->camera_params);
-    src->camera_params = NULL;
-  }
-
-  src->hwmod = NULL;
-  src->cam = NULL;
-  src->dev = NULL;
+  src->device_info[0].id = -1;
+  src->device_info[1].id = -1;
 }
 
 static gboolean
 gst_droid_cam_src_set_callbacks (GstDroidCamSrc * src)
 {
-  int err;
-
   GST_DEBUG_OBJECT (src, "set callbacks");
 
-  src->dev->ops->set_callbacks (src->dev, gst_droid_cam_src_notify_callback,
-      gst_droid_cam_src_data_callback,
-      gst_droid_cam_src_data_timestamp_callback, gst_camera_memory_get, src);
+  memset (&src->callbacks, 0, sizeof (src->callbacks));
+  src->callbacks.shutter_cb = gst_droid_cam_src_shutter_cb;
+  src->callbacks.focus_cb = gst_droid_cam_src_focus_cb;
+  src->callbacks.focus_move_cb = gst_droid_cam_src_focus_move_cb;
+  src->callbacks.error_cb = gst_droid_cam_src_error_cb;
+  src->callbacks.compressed_image_cb = gst_droid_cam_src_compressed_image_cb;
+  src->callbacks.preview_frame_cb = gst_droid_cam_src_preview_frame_cb;
+  droid_media_camera_set_callbacks (src->dev, &src->callbacks, src);
 
-  err = src->dev->ops->set_preview_window (src->dev, &src->pool->window);
-
-  if (err != 0) {
-    GST_ELEMENT_ERROR (src, LIBRARY, INIT,
-        ("Could not set camera preview window: %d", err), (NULL));
-  }
+  /* The preview reaches us as NV21 copies, not as gralloc buffers. */
+  droid_media_camera_set_preview_callback_flags (src->dev,
+      src->c.CAMERA_FRAME_CALLBACK_FLAG_CAMERA);
 
   return TRUE;
+}
+
+void
+gst_droid_cam_src_update_preview_size (GstDroidCamSrc * src)
+{
+  gchar *params;
+  struct camera_params *p;
+  int w = 0, h = 0;
+
+  if (!src->dev)
+    return;
+
+  dc_mutex_lock (&src->params_lock);
+  params = droid_media_camera_get_parameters (src->dev);
+  dc_mutex_unlock (&src->params_lock);
+  if (!params)
+    return;
+
+  p = camera_params_from_string (params);
+  free (params);
+  if (camera_params_get_size (p, "preview-size", &w, &h) && w > 0 && h > 0) {
+    GST_DEBUG_OBJECT (src, "HAL preview size is %dx%d", w, h);
+    gst_camera_buffer_pool_set_input (src->pool, w, h);
+    gst_camera_buffer_pool_set_input (src->video_pool, w, h);
+  }
+  camera_params_free (p);
 }
 
 static gboolean
@@ -719,14 +722,19 @@ gst_droid_cam_src_set_camera_params (GstDroidCamSrc * src)
 
   GST_DEBUG_OBJECT (src, "set params");
 
+  if (!src->dev || !src->camera_params) {
+    /* applied when the camera opens */
+    return TRUE;
+  }
+
   GST_OBJECT_LOCK (src);
   params = camera_params_to_string (src->camera_params);
   GST_OBJECT_UNLOCK (src);
 
-  g_mutex_lock (&src->params_lock);
-  err = src->dev->ops->set_parameters (src->dev, params);
+  dc_mutex_lock (&src->params_lock);
+  err = droid_media_camera_set_parameters (src->dev, params) ? 0 : -1;
   free (params);
-  g_mutex_unlock (&src->params_lock);
+  dc_mutex_unlock (&src->params_lock);
 
   if (err != 0) {
     GST_ELEMENT_ERROR (src, LIBRARY, INIT,
@@ -817,14 +825,14 @@ gst_droid_cam_src_change_state (GstElement * element, GstStateChange transition)
 
   switch (transition) {
     case GST_STATE_CHANGE_PLAYING_TO_PAUSED:
-      g_mutex_lock (&src->capturing_mutex);
+      dc_mutex_lock (&src->capturing_mutex);
 
       if (src->mode == MODE_VIDEO && src->capturing) {
         GST_WARNING_OBJECT (src, "video capture still running running");
-        g_mutex_unlock (&src->capturing_mutex);
+        dc_mutex_unlock (&src->capturing_mutex);
         gst_droid_cam_src_stop_video_capture (src);
       } else {
-        g_mutex_unlock (&src->capturing_mutex);
+        dc_mutex_unlock (&src->capturing_mutex);
       }
 
       gst_droid_cam_src_stop_pipeline (src);
@@ -838,6 +846,8 @@ gst_droid_cam_src_change_state (GstElement * element, GstStateChange transition)
       /* TODO: do we need locking here? */
       src->capturing = FALSE;
       gst_segment_init (&src->segment, GST_FORMAT_TIME);
+      /* reopened on READY->PAUSED, possibly as the other camera */
+      gst_droid_cam_src_close_camera (src);
       break;
 
     case GST_STATE_CHANGE_READY_TO_NULL:
@@ -1013,42 +1023,14 @@ gst_droid_cam_src_query (GstElement * element, GstQuery * query)
 static gboolean
 gst_droid_cam_src_start_pipeline (GstDroidCamSrc * src)
 {
-  int err;
-#if 0
-  int mode;
-#endif
-
   GST_DEBUG_OBJECT (src, "start pipeline");
 
-  src->dev->ops->enable_msg_type (src->dev, CAMERA_MSG_ALL_MSGS);
-  src->dev->ops->disable_msg_type (src->dev, CAMERA_MSG_PREVIEW_FRAME);
-  src->dev->ops->disable_msg_type (src->dev, CAMERA_MSG_RAW_IMAGE);
-  src->dev->ops->disable_msg_type (src->dev, CAMERA_MSG_RAW_IMAGE_NOTIFY);
-
-#if 0
-  mode = src->mode;
-
-  /* We always start in image mode otherwise Android HAL will barf */
-  src->mode = MODE_IMAGE;
-  gst_droid_cam_src_set_recording_hint (src, FALSE);
-#endif
-
-  err = src->dev->ops->start_preview (src->dev);
-  if (err != 0) {
-    GST_ELEMENT_ERROR (src, LIBRARY, INIT, ("Could not start camera: %d", err),
-        (NULL));
-
+  if (!droid_media_camera_start_preview (src->dev)) {
+    GST_ELEMENT_ERROR (src, LIBRARY, INIT, ("Could not start camera"), (NULL));
     return FALSE;
   }
-#if 0
-  if (mode != src->mode) {
-    src->mode = mode;
-    GST_DEBUG_OBJECT (src, "setting camera mode to %d after starting pipeline",
-        mode);
-    gst_droid_cam_src_set_recording_hint (src, TRUE);
-  }
-#endif
 
+  gst_droid_cam_src_update_preview_size (src);
   gst_droid_cam_src_update_max_zoom (src);
 
   return TRUE;
@@ -1059,10 +1041,7 @@ gst_droid_cam_src_stop_pipeline (GstDroidCamSrc * src)
 {
   GST_DEBUG_OBJECT (src, "stop pipeline");
 
-  src->dev->ops->stop_preview (src->dev);
-
-  /* TODO: Not sure this is correct */
-  gst_camera_buffer_pool_unlock_hal_queue (src->pool);
+  droid_media_camera_stop_preview (src->dev);
 }
 
 static void
@@ -1072,12 +1051,12 @@ gst_droid_cam_src_start_capture (GstDroidCamSrc * src)
 
   GST_DEBUG_OBJECT (src, "start capture");
 
-  g_mutex_lock (&src->capturing_mutex);
+  dc_mutex_lock (&src->capturing_mutex);
 
   if (src->capturing) {
     GST_WARNING_OBJECT (src, "Capturing already ongoing");
 
-    g_mutex_unlock (&src->capturing_mutex);
+    dc_mutex_unlock (&src->capturing_mutex);
 
     /* notify camerabin2 that the capture failed */
     GST_ELEMENT_WARNING (src, RESOURCE, BUSY, (NULL), (NULL));
@@ -1106,13 +1085,13 @@ gst_droid_cam_src_start_capture (GstDroidCamSrc * src)
     src->capturing = FALSE;
     g_object_notify (G_OBJECT (src), "ready-for-capture");
 
-    g_mutex_unlock (&src->capturing_mutex);
+    dc_mutex_unlock (&src->capturing_mutex);
 
     /* notify camerabin2 that the capture failed */
     GST_ELEMENT_WARNING (src, RESOURCE, FAILED, (NULL), (NULL));
 
   } else {
-    g_mutex_unlock (&src->capturing_mutex);
+    dc_mutex_unlock (&src->capturing_mutex);
   }
 }
 
@@ -1125,14 +1104,14 @@ gst_droid_cam_src_stop_capture (GstDroidCamSrc * src)
     GST_DEBUG_OBJECT (src, "stop capture not needed for image mode");
     return;
   } else if (src->mode == MODE_VIDEO) {
-    g_mutex_lock (&src->capturing_mutex);
+    dc_mutex_lock (&src->capturing_mutex);
     if (!src->capturing) {
-      g_mutex_unlock (&src->capturing_mutex);
+      dc_mutex_unlock (&src->capturing_mutex);
       GST_WARNING_OBJECT (src, "video capture not running");
       return;
     }
 
-    g_mutex_unlock (&src->capturing_mutex);
+    dc_mutex_unlock (&src->capturing_mutex);
 
     gst_droid_cam_src_stop_video_capture (src);
 
@@ -1174,7 +1153,6 @@ gst_droid_cam_src_flush_buffers (GstDroidCamSrc * src)
 static gboolean
 gst_droid_cam_src_start_image_capture_unlocked (GstDroidCamSrc * src)
 {
-  int err;
 
   GST_DEBUG_OBJECT (src, "start image capture unlocked");
 
@@ -1195,31 +1173,26 @@ gst_droid_cam_src_start_image_capture_unlocked (GstDroidCamSrc * src)
     return FALSE;
   }
 
-  /* enable shutter message */
-  src->dev->ops->enable_msg_type (src->dev, CAMERA_MSG_SHUTTER);
-
   /* reset those */
   src->capture_start_sent = FALSE;
   src->capture_end_sent = FALSE;
 
   /* start actual capturing */
-  err = src->dev->ops->take_picture (src->dev);
-
-  if (err != 0) {
-    GST_WARNING_OBJECT (src, "failed to start image capture: %d", err);
+  if (!droid_media_camera_take_picture (src->dev,
+          src->c.CAMERA_MSG_SHUTTER | src->c.CAMERA_MSG_COMPRESSED_IMAGE)) {
+    GST_WARNING_OBJECT (src, "failed to start image capture");
     return FALSE;
   }
 
   return TRUE;
 }
 
-/* with capturing_lock */
+/* with capturing_lock
+ * Recording reuses the preview stream: each preview frame is also converted to the vidsrc
+ * caps (no HAL recording, whose buffers cannot cross into this process). */
 static gboolean
 gst_droid_cam_src_start_video_capture_unlocked (GstDroidCamSrc * src)
 {
-  int err;
-  gboolean ret;
-
   GST_DEBUG_OBJECT (src, "start video capture unlocked");
 
   /* Do we need to renegotiate ? */
@@ -1233,178 +1206,78 @@ gst_droid_cam_src_start_video_capture_unlocked (GstDroidCamSrc * src)
     src->video_renegotiate = FALSE;
   }
 
-  /* First we need to flush the viewfinder branch of the pipeline: */
-  if (!gst_droid_cam_src_flush_buffers (src)) {
-    return FALSE;
-  }
-
-  src->dev->ops->stop_preview (src->dev);
-  gst_camera_buffer_pool_clear (src->pool);
-  err = src->dev->ops->start_preview (src->dev);
-  if (err != 0) {
-    GST_ELEMENT_ERROR (src, LIBRARY, INIT, ("Could not start camera: %d", err),
-        (NULL));
-    GST_WARNING_OBJECT (src, "failed to start preview: %d", err);
-
-    ret = FALSE;
-    goto out;
-  }
-
-  GST_DEBUG_OBJECT (src, "setting metadata storage in video buffers to %i",
-      src->video_metadata);
-  err =
-      src->dev->ops->store_meta_data_in_buffers (src->dev, src->video_metadata);
-  if (err != 0) {
-    GST_WARNING_OBJECT (src,
-        "failed to enable meta data storage in video buffers: %d", err);
-
-    ret = FALSE;
-    goto out;
-  }
-
-  g_mutex_lock (&src->pushed_video_frames_lock);
-  src->pushed_video_frames = 0;
-  g_mutex_unlock (&src->pushed_video_frames_lock);
-
-  g_mutex_lock (&src->num_video_frames_lock);
+  dc_mutex_lock (&src->num_video_frames_lock);
   src->num_video_frames = 0;
-  g_mutex_unlock (&src->num_video_frames_lock);
+  dc_mutex_unlock (&src->num_video_frames_lock);
 
-  g_mutex_lock (&src->video_capture_status_lock);
+  GST_CAMERA_BUFFER_POOL_LOCK (src->video_pool);
+  src->video_pool->buffer_duration = src->pool->buffer_duration;
+  src->video_pool->flushing = FALSE;
+  GST_CAMERA_BUFFER_POOL_UNLOCK (src->video_pool);
+
+  dc_mutex_lock (&src->video_capture_status_lock);
   src->video_capture_status = VIDEO_CAPTURE_STARTING;
-  g_mutex_unlock (&src->video_capture_status_lock);
-
-  err = src->dev->ops->start_recording (src->dev);
-  if (err != 0) {
-    GST_WARNING_OBJECT (src, "failed to start video recording: %d");
-
-    ret = FALSE;
-    goto out;
-  }
+  dc_mutex_unlock (&src->video_capture_status_lock);
 
   /* We need to reset focus mode because default for video recording is continuous-video */
   gst_photo_iface_update_focus_mode (src);
 
-  GST_CAMERA_BUFFER_POOL_LOCK (src->pool);
-  src->pool->flushing = FALSE;
-  GST_CAMERA_BUFFER_POOL_UNLOCK (src->pool);
-
-  if (!gst_vf_src_pad_start_task (src->vfsrc)) {
-    GST_ERROR_OBJECT (src, "Failed to start viewfinder task");
-    GST_CAMERA_BUFFER_POOL_LOCK (src->pool);
-    src->pool->flushing = TRUE;
-    GST_CAMERA_BUFFER_POOL_UNLOCK (src->pool);
-
-    return FALSE;
-  }
-
   GST_DEBUG_OBJECT (src, "done");
 
   return TRUE;
-
-out:
-  GST_CAMERA_BUFFER_POOL_LOCK (src->pool);
-  src->pool->flushing = TRUE;
-  GST_CAMERA_BUFFER_POOL_UNLOCK (src->pool);
-
-  if (!gst_vf_src_pad_start_task (src->vfsrc)) {
-    GST_ERROR_OBJECT (src, "Failed to start viewfinder task");
-  }
-
-  return ret;
 }
 
 static void
 gst_droid_cam_src_stop_video_capture (GstDroidCamSrc * src)
 {
-  /*
-   * We cannot simply stop recording and process all the remaining frames.
-   * Android HAL will free all the memory handed to us upon stopping
-   * recording.
-   * The only reasonable way to stop recording is to make sure no frames are still
-   * held by any elements and then only we can stop recording.
-   */
-
   GST_DEBUG_OBJECT (src, "stop video capture");
 
-  /*
-   * We cannot stop if we have not received at least 1-3 frames
-   * There is a race condition somewhere which will cause invalid pointer
-   * to be passed to the kernel which will cause a panic and reboot:
-   */
-  g_mutex_lock (&src->num_video_frames_lock);
+  GST_CAMERA_BUFFER_POOL_LOCK (src->video_pool);
+  src->video_pool->flushing = TRUE;
+  GST_CAMERA_BUFFER_POOL_UNLOCK (src->video_pool);
 
-  while (src->num_video_frames < 4) {
-    GST_DEBUG_OBJECT (src, "waiting for more buffers to be pushed. Now: %d",
-        src->num_video_frames);
-    g_cond_wait (&src->num_video_frames_cond, &src->num_video_frames_lock);
-  }
+  /* Tell the vidsrc task, which sends EOS and reports STOPPED. */
+  dc_mutex_lock (&src->video_lock);
+  dc_mutex_lock (&src->video_capture_status_lock);
+  if (src->video_capture_status != VIDEO_CAPTURE_STOPPED
+      && src->video_capture_status != VIDEO_CAPTURE_ERROR)
+    src->video_capture_status = VIDEO_CAPTURE_STOPPING;
+  dc_mutex_unlock (&src->video_capture_status_lock);
+  dc_cond_signal (&src->video_cond);
+  dc_mutex_unlock (&src->video_lock);
 
-  GST_DEBUG_OBJECT (src, "done waiting");
-  g_mutex_unlock (&src->num_video_frames_lock);
-
-  /*
-   * First we tell vidsrc pad loop function that we are stopping video recording.
-   */
-  g_mutex_lock (&src->video_capture_status_lock);
-  src->video_capture_status = VIDEO_CAPTURE_STOPPING;
-  g_mutex_unlock (&src->video_capture_status_lock);
-
-  /* Now check the status again */
-  g_mutex_lock (&src->video_capture_status_lock);
-  if (!(src->video_capture_status == VIDEO_CAPTURE_STOPPED)
-      || (src->video_capture_status == VIDEO_CAPTURE_ERROR)) {
-    g_cond_wait (&src->video_capture_status_cond,
+  dc_mutex_lock (&src->video_capture_status_lock);
+  while (src->video_capture_status != VIDEO_CAPTURE_STOPPED
+      && src->video_capture_status != VIDEO_CAPTURE_ERROR) {
+    dc_cond_wait (&src->video_capture_status_cond,
         &src->video_capture_status_lock);
   }
 
   GST_LOG_OBJECT (src, "video_capture_status is now %i",
       src->video_capture_status);
-
-  g_assert (src->video_capture_status == VIDEO_CAPTURE_STOPPED
-      || src->video_capture_status == VIDEO_CAPTURE_ERROR);
-
-  g_mutex_unlock (&src->video_capture_status_lock);
+  dc_mutex_unlock (&src->video_capture_status_lock);
 
   /* Make sure the video queue is empty */
-  g_mutex_lock (&src->video_lock);
+  dc_mutex_lock (&src->video_lock);
   while (src->video_queue->length > 0) {
     GstBuffer *buffer = g_queue_pop_head (src->video_queue);
     GST_DEBUG_OBJECT (src, "dropping buffer %p", buffer);
     gst_buffer_unref (buffer);
   }
-
-  g_mutex_unlock (&src->video_lock);
-
-  /* Make sure all buffers have been returned to us */
-  g_mutex_lock (&src->pushed_video_frames_lock);
-
-  while (src->pushed_video_frames > 0) {
-    GST_DEBUG_OBJECT (src, "Waiting for pushed_video_frames to reach 0 from %i",
-        src->pushed_video_frames);
-    g_cond_wait (&src->pushed_video_frames_cond,
-        &src->pushed_video_frames_lock);
-  }
-
-  g_mutex_unlock (&src->pushed_video_frames_lock);
-
-  /* Now we really stop. */
-  src->dev->ops->stop_recording (src->dev);
-  GST_DEBUG_OBJECT (src, "HAL stopped recording");
+  dc_mutex_unlock (&src->video_lock);
 
   /* And finally: */
-  g_mutex_lock (&src->capturing_mutex);
+  dc_mutex_lock (&src->capturing_mutex);
 
   src->capturing = FALSE;
   g_object_notify (G_OBJECT (src), "ready-for-capture");
 
-  g_mutex_unlock (&src->capturing_mutex);
+  dc_mutex_unlock (&src->capturing_mutex);
 }
 
 static void
 gst_droid_cam_src_handle_compressed_image (GstDroidCamSrc * src,
-    const camera_memory_t * mem, unsigned int index,
-    camera_frame_metadata_t * metadata)
+    DroidMediaData * mem)
 {
   GstBuffer *buffer;
   void *data;
@@ -1415,9 +1288,10 @@ gst_droid_cam_src_handle_compressed_image (GstDroidCamSrc * src,
 
   GST_DEBUG_OBJECT (src, "handle compressed image");
 
-  data = gst_camera_memory_get_data (mem, index, &size);
+  data = mem ? mem->data : NULL;
+  size = mem ? mem->size : 0;
 
-  if (!data) {
+  if (!data || size <= 0) {
     GST_ELEMENT_ERROR (src, LIBRARY, ENCODE, ("Empty data from camera HAL"),
         (NULL));
     goto stop;
@@ -1450,23 +1324,23 @@ gst_droid_cam_src_handle_compressed_image (GstDroidCamSrc * src,
   GST_LOG_OBJECT (src, "buffer timestamp set to %" GST_TIME_FORMAT,
       GST_TIME_ARGS (timestamp));
 
-  g_mutex_lock (&src->img_lock);
+  dc_mutex_lock (&src->img_lock);
 
   g_queue_push_tail (src->img_queue, buffer);
-  g_cond_signal (&src->img_cond);
+  dc_cond_signal (&src->img_cond);
 
-  g_mutex_unlock (&src->img_lock);
+  dc_mutex_unlock (&src->img_lock);
 
   GST_OBJECT_UNLOCK (src);
   goto invoke_finish;
 
 stop:
-  g_mutex_lock (&src->img_lock);
+  dc_mutex_lock (&src->img_lock);
 
   src->img_task_running = FALSE;
-  g_cond_signal (&src->img_cond);
+  dc_cond_signal (&src->img_cond);
 
-  g_mutex_unlock (&src->img_lock);
+  dc_mutex_unlock (&src->img_lock);
 
   gst_pad_stop_task (src->imgsrc);
 
@@ -1487,17 +1361,15 @@ invoke_finish:
 static gboolean
 gst_droid_cam_src_finish_capture (GstDroidCamSrc * src)
 {
-  int err;
   gboolean started;
 
   GST_DEBUG_OBJECT (src, "finish capture");
 
   gst_camera_buffer_pool_clear (src->pool);
 
-  err = src->dev->ops->start_preview (src->dev);
-
-  if (err != 0) {
-    GST_ELEMENT_ERROR (src, LIBRARY, INIT, ("Could not start camera: %d", err),
+  /* Android stops the preview for a still capture */
+  if (!droid_media_camera_start_preview (src->dev)) {
+    GST_ELEMENT_ERROR (src, LIBRARY, INIT, ("Could not restart preview"),
         (NULL));
     goto out;
   }
@@ -1518,178 +1390,91 @@ gst_droid_cam_src_finish_capture (GstDroidCamSrc * src)
   }
 
 out:
-  g_mutex_lock (&src->capturing_mutex);
+  dc_mutex_lock (&src->capturing_mutex);
 
   src->capturing = FALSE;
   g_object_notify (G_OBJECT (src), "ready-for-capture");
 
-  g_mutex_unlock (&src->capturing_mutex);
+  dc_mutex_unlock (&src->capturing_mutex);
 
   return FALSE;                 /* Don't call us again */
 }
 
+/* droidmedia callbacks run on libdroidmedia-remote's dispatcher thread. */
 static void
-gst_droid_cam_src_data_callback (int32_t msg_type, const camera_memory_t * mem,
-    unsigned int index, camera_frame_metadata_t * metadata, void *user_data)
+gst_droid_cam_src_compressed_image_cb (void *user, DroidMediaData * mem)
 {
-  GstDroidCamSrc *src = (GstDroidCamSrc *) user_data;
+  GstDroidCamSrc *src = (GstDroidCamSrc *) user;
 
-  GST_DEBUG_OBJECT (src, "data callback");
-  switch (msg_type) {
-    case CAMERA_MSG_COMPRESSED_IMAGE:
-      gst_droid_cam_src_send_capture_end (src);
-      gst_droid_cam_src_handle_compressed_image (src, mem, index, metadata);
-      break;
-
-    default:
-      GST_WARNING_OBJECT (src, "unknown message 0x%x from HAL", msg_type);
-      break;
-  }
+  GST_DEBUG_OBJECT (src, "compressed image");
+  gst_droid_cam_src_send_capture_end (src);
+  gst_droid_cam_src_handle_compressed_image (src, mem);
 }
 
 static void
-gst_droid_cam_src_data_timestamp_callback (int64_t timestamp,
-    int32_t msg_type, const camera_memory_t * data,
-    unsigned int index, void *user)
+gst_droid_cam_src_preview_frame_cb (void *user, DroidMediaData * mem)
 {
-  GstDroidCamSrc *src;
-  void *video_data;
-  int size;
-  GstBuffer *buff;
-  GstClock *clock;
-  GstClockTime ts;
-  GstClockTime duration;
-  GstCaps *caps;
-  GstDroidCamSrcVideoBufferData *malloc_data;
-  gboolean drop_buffer = FALSE;
+  GstDroidCamSrc *src = (GstDroidCamSrc *) user;
+  GstBuffer *buf;
+  gboolean recording;
 
-  src = (GstDroidCamSrc *) user;
-
-  GST_DEBUG_OBJECT (src, "data timestamp callback");
-
-  video_data = gst_camera_memory_get_data (data, index, &size);
-  /* TODO: this is bad for production */
-  g_assert (video_data != NULL);
-
-  GST_LOG_OBJECT (src, "received video data %p of size %i", video_data, size);
-
-  g_mutex_lock (&src->video_capture_status_lock);
-  if (src->video_capture_status == VIDEO_CAPTURE_STOPPED
-      || src->video_capture_status == VIDEO_CAPTURE_ERROR) {
-    drop_buffer = TRUE;
-  }
-
-  g_mutex_unlock (&src->video_capture_status_lock);
-
-  if (drop_buffer) {
-    GST_DEBUG_OBJECT (src, "video recording is stopping. Dropping buffer %p",
-        video_data);
-    src->dev->ops->release_recording_frame (src->dev, video_data);
+  if (!mem || !mem->data || mem->size <= 0)
     return;
-  }
 
-  /* TODO: We will ignore the provided timestamp for now */
+  gst_camera_buffer_pool_push_frame (src->pool, mem->data, mem->size);
 
-  g_mutex_lock (&src->pushed_video_frames_lock);
-  ++src->pushed_video_frames;
-  GST_LOG_OBJECT (src, "pushed video frames is now %i",
-      src->pushed_video_frames);
-  g_mutex_unlock (&src->pushed_video_frames_lock);
+  dc_mutex_lock (&src->video_capture_status_lock);
+  recording = src->video_capture_status == VIDEO_CAPTURE_STARTING
+      || src->video_capture_status == VIDEO_CAPTURE_RUNNING;
+  dc_mutex_unlock (&src->video_capture_status_lock);
 
-  buff = gst_buffer_new ();
+  if (!recording)
+    return;
 
-  g_mutex_lock (&src->num_video_frames_lock);
-  GST_BUFFER_OFFSET (buff) = src->num_video_frames++;
-  GST_BUFFER_OFFSET_END (buff) = src->num_video_frames;
-  g_cond_signal (&src->num_video_frames_cond);
-  g_mutex_unlock (&src->num_video_frames_lock);
+  buf = gst_camera_buffer_pool_convert (src->video_pool, mem->data, mem->size);
+  if (!buf)
+    return;
 
-  GST_CAMERA_BUFFER_POOL_LOCK (src->pool);
-  duration = src->pool->buffer_duration;
-  GST_CAMERA_BUFFER_POOL_UNLOCK (src->pool);
+  dc_mutex_lock (&src->num_video_frames_lock);
+  GST_BUFFER_OFFSET (buf) = src->num_video_frames++;
+  GST_BUFFER_OFFSET_END (buf) = src->num_video_frames;
+  dc_cond_signal (&src->num_video_frames_cond);
+  dc_mutex_unlock (&src->num_video_frames_lock);
 
-  GST_OBJECT_LOCK (src);
-  clock = GST_ELEMENT_CLOCK (src);
-
-  if (clock) {
-    ts = gst_clock_get_time (clock) - GST_ELEMENT (src)->base_time;
-  } else {
-    ts = GST_CLOCK_TIME_NONE;
-  }
-
-  GST_OBJECT_UNLOCK (src);
-
-  GST_BUFFER_DURATION (buff) = duration;
-
-  if (ts > duration) {
-    ts -= duration;
-  }
-
-  GST_BUFFER_TIMESTAMP (buff) = ts;
-  GST_BUFFER_SIZE (buff) = size;
-
-  malloc_data = g_slice_new (GstDroidCamSrcVideoBufferData);
-  malloc_data->buffer = buff;
-  malloc_data->src = src;
-
-  caps = gst_pad_get_negotiated_caps (src->vidsrc);
-  gst_buffer_set_caps (buff, caps);
-  gst_caps_unref (caps);
-  GST_BUFFER_DATA (buff) = video_data;
-  GST_BUFFER_MALLOCDATA (buff) = (gpointer) malloc_data;
-  GST_BUFFER_FREE_FUNC (buff) = gst_droid_cam_src_free_video_buffer;
-
-  GST_LOG_OBJECT (src, "added buffer %p", buff);
-
-  g_mutex_lock (&src->video_lock);
-  g_queue_push_tail (src->video_queue, buff);
-  g_cond_signal (&src->video_cond);
-  g_mutex_unlock (&src->video_lock);
+  dc_mutex_lock (&src->video_lock);
+  g_queue_push_tail (src->video_queue, buf);
+  dc_cond_signal (&src->video_cond);
+  dc_mutex_unlock (&src->video_lock);
 }
 
 static void
-gst_droid_cam_src_notify_callback (int32_t msg_type,
-    int32_t ext1, int32_t ext2, void *user)
+gst_droid_cam_src_shutter_cb (void *user)
 {
-  GstDroidCamSrc *src;
+  gst_droid_cam_src_send_capture_start ((GstDroidCamSrc *) user);
+}
 
-  src = (GstDroidCamSrc *) user;
+static void
+gst_droid_cam_src_focus_cb (void *user, int arg)
+{
+  gst_droid_cam_src_send_message ((GstDroidCamSrc *) user,
+      GST_PHOTOGRAPHY_AUTOFOCUS_DONE, arg ?
+      GST_PHOTOGRAPHY_FOCUS_STATUS_SUCCESS : GST_PHOTOGRAPHY_FOCUS_STATUS_FAIL);
+}
 
-  GST_DEBUG_OBJECT (src, "notify callback: 0x%x, %i, %i", msg_type, ext1, ext2);
+static void
+gst_droid_cam_src_focus_move_cb (void *user, int arg)
+{
+  GST_LOG_OBJECT (user, "focus move message: %i", arg);
+  gst_droid_cam_src_send_message ((GstDroidCamSrc *) user, "focus-move", arg);
+}
 
-  /* TODO: more messages and error messages */
-  switch (msg_type) {
-    case CAMERA_MSG_SHUTTER:
-      src->dev->ops->disable_msg_type (src->dev, CAMERA_MSG_SHUTTER);
-      gst_droid_cam_src_send_capture_start (src);
-      break;
+static void
+gst_droid_cam_src_error_cb (void *user, int arg)
+{
+  GstDroidCamSrc *src = (GstDroidCamSrc *) user;
 
-    case CAMERA_MSG_FOCUS:
-      if (ext1) {
-        gst_droid_cam_src_send_message (src,
-            GST_PHOTOGRAPHY_AUTOFOCUS_DONE,
-            GST_PHOTOGRAPHY_FOCUS_STATUS_SUCCESS);
-      } else {
-        gst_droid_cam_src_send_message (src,
-            GST_PHOTOGRAPHY_AUTOFOCUS_DONE, GST_PHOTOGRAPHY_FOCUS_STATUS_FAIL);
-      }
-
-      break;
-
-    case CAMERA_MSG_FOCUS_MOVE:
-      GST_LOG_OBJECT (src, "focus move message: %i", ext1);
-      gst_droid_cam_src_send_message (src, "focus-move", ext1);
-      break;
-
-    case CAMERA_MSG_ERROR:
-      GST_ELEMENT_ERROR (src, LIBRARY, FAILED, ("Error 0x%x from HAL", ext1),
-          (NULL));
-      break;
-
-    default:
-      GST_WARNING_OBJECT (src, "unknown message 0x%x", msg_type);
-      break;
-  }
+  GST_ELEMENT_ERROR (src, LIBRARY, FAILED, ("Error 0x%x from HAL", arg),
+      (NULL));
 }
 
 #if 0
@@ -1729,29 +1514,6 @@ gst_droid_cam_src_set_recording_hint (GstDroidCamSrc * src, gboolean apply)
   }
 }
 #endif
-
-static void
-gst_droid_cam_src_free_video_buffer (gpointer data)
-{
-  GstDroidCamSrcVideoBufferData *malloc_data =
-      (GstDroidCamSrcVideoBufferData *) data;
-  GstDroidCamSrc *src = malloc_data->src;
-  GstBuffer *buffer = malloc_data->buffer;
-
-  GST_LOG_OBJECT (src, "free video buffer %p", buffer);
-
-  src->dev->ops->release_recording_frame (src->dev, GST_BUFFER_DATA (buffer));
-
-  g_mutex_lock (&src->pushed_video_frames_lock);
-  --src->pushed_video_frames;
-  GST_LOG_OBJECT (src, "pushed video frames is now %i",
-      src->pushed_video_frames);
-  g_cond_signal (&src->pushed_video_frames_cond);
-
-  g_mutex_unlock (&src->pushed_video_frames_lock);
-
-  g_slice_free (GstDroidCamSrcVideoBufferData, data);
-}
 
 static void
 gst_droid_cam_src_send_capture_start (GstDroidCamSrc * src)
@@ -1811,7 +1573,6 @@ gst_droid_cam_src_send_capture_end (GstDroidCamSrc * src)
 void
 gst_droid_cam_src_start_autofocus (GstDroidCamSrc * src)
 {
-  int err;
 
   GST_DEBUG_OBJECT (src, "start autofocus");
 
@@ -1820,17 +1581,14 @@ gst_droid_cam_src_start_autofocus (GstDroidCamSrc * src)
     return;
   }
 
-  err = src->dev->ops->auto_focus (src->dev);
-  if (err != 0) {
-    GST_WARNING_OBJECT (src, "Error %d starting autofocus", err);
-    return;
+  if (!droid_media_camera_start_auto_focus (src->dev)) {
+    GST_WARNING_OBJECT (src, "Error starting autofocus");
   }
 }
 
 void
 gst_droid_cam_src_stop_autofocus (GstDroidCamSrc * src)
 {
-  int err;
 
   GST_DEBUG_OBJECT (src, "stop autofocus");
 
@@ -1839,10 +1597,8 @@ gst_droid_cam_src_stop_autofocus (GstDroidCamSrc * src)
     return;
   }
 
-  err = src->dev->ops->cancel_auto_focus (src->dev);
-  if (err != 0) {
-    GST_WARNING_OBJECT (src, "Error %d stopping autofocus", err);
-    return;
+  if (!droid_media_camera_cancel_auto_focus (src->dev)) {
+    GST_WARNING_OBJECT (src, "Error stopping autofocus");
   }
 }
 
@@ -1919,16 +1675,16 @@ gst_droid_cam_src_update_max_zoom (GstDroidCamSrc * src)
     return;
   }
 
-  g_mutex_lock (&src->params_lock);
-  params = src->dev->ops->get_parameters (src->dev);
-  camera_params = camera_params_from_string (params);
+  dc_mutex_lock (&src->params_lock);
+  params = droid_media_camera_get_parameters (src->dev);
+  dc_mutex_unlock (&src->params_lock);
 
-  if (src->dev->ops->put_parameters) {
-    src->dev->ops->put_parameters (src->dev, params);
-  } else {
-    free (params);
+  if (!params) {
+    return;
   }
-  g_mutex_unlock (&src->params_lock);
+
+  camera_params = camera_params_from_string (params);
+  free (params);
 
   /* 0  -> 1.0
    * 1  -> 1.1
@@ -2110,14 +1866,14 @@ gst_droid_cam_src_handle_roi_event (GstDroidCamSrc * src, GstEvent * event)
         b - 1000, entry.p);
     if (focus_param && i < supported_focus_regions) {
       gchar *old_param = focus_param;
-      focus_param = g_strjoin (",", old_param, src, NULL);
+      focus_param = g_strjoin (",", old_param, str, NULL);
       g_free (old_param);
     } else if (i < supported_focus_regions) {
       focus_param = strdup (str);
     }
     if (metering_param && i < supported_metering_regions) {
       gchar *old_param = metering_param;
-      metering_param = g_strjoin (",", old_param, src, NULL);
+      metering_param = g_strjoin (",", old_param, str, NULL);
       g_free (old_param);
     } else if (i < supported_metering_regions) {
       metering_param = strdup (str);
