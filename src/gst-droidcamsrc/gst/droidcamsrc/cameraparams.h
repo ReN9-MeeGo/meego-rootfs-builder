@@ -48,6 +48,8 @@ gboolean camera_params_get_size (struct camera_params *params, const char *key,
     int *width, int *height);
 gboolean camera_params_has_value (struct camera_params *params, const char *key,
     const char *val);
+gboolean camera_params_set_listed (struct camera_params *params, const char *key,
+    const char *val);
 
 G_END_DECLS
 

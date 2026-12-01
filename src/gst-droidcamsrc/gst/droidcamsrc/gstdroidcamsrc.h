@@ -155,6 +155,8 @@ struct _GstDroidCamSrc {
   GstPhotoSettings photo_settings;
   gfloat max_zoom;
   gboolean video_torch;
+  /* last value of the GstPhotography autofocus property */
+  gboolean autofocus;
 
   GstCameraSettings *settings;
 

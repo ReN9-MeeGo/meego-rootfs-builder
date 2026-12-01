@@ -459,4 +459,22 @@ camera_params_has_value (struct camera_params *params, const char *key,
   return FALSE;
 }
 
+/* Sets key unless "<key>-values" exists and lacks val: the HAL rejects the whole
+ * parameter set over one value it does not list. */
+gboolean
+camera_params_set_listed (struct camera_params *params, const char *key,
+    const char *val)
+{
+  std::string values = std::string (key) + "-values";
+
+  if (params->items.find (values) != params->items.end ()
+      && !camera_params_has_value (params, values.c_str (), val)) {
+    g_warning ("camera HAL does not list %s=%s", key, val);
+    return FALSE;
+  }
+
+  camera_params_set (params, key, val);
+  return TRUE;
+}
+
 G_END_DECLS;

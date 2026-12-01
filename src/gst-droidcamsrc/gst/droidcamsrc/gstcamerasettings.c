@@ -37,15 +37,19 @@ gst_camera_settings_new ()
   GstCameraSettings *settings = NULL;
   GKeyFile *file = NULL;
   GError *error = NULL;
+  const gchar *conf;
 
   settings = g_malloc (sizeof (GstCameraSettings));
   memset (settings, 0x0, sizeof (GstCameraSettings));
   file = g_key_file_new ();
 
-  if (!g_key_file_load_from_file (file, DROID_CAM_SRC_CONF, G_KEY_FILE_NONE,
-          &error)) {
-    GST_ERROR ("Error %d reading %s (%s)", error->code, DROID_CAM_SRC_CONF,
-        error->message);
+  /* GST_DROIDCAMSRC_CONF overrides the path, for tests */
+  conf = g_getenv ("GST_DROIDCAMSRC_CONF");
+  if (!conf)
+    conf = DROID_CAM_SRC_CONF;
+
+  if (!g_key_file_load_from_file (file, conf, G_KEY_FILE_NONE, &error)) {
+    GST_ERROR ("Error %d reading %s (%s)", error->code, conf, error->message);
     goto out;
   }
 
@@ -54,6 +58,9 @@ gst_camera_settings_new ()
   settings->white_balance_mode =
       gst_camera_settings_load (file, "white-balance-mode");
   settings->iso_speed = gst_camera_settings_load (file, "iso-speed");
+  settings->scene_mode = gst_camera_settings_load (file, "scene-mode");
+  settings->colour_tone_mode =
+      gst_camera_settings_load (file, "colour-tone-mode");
 
 out:
   if (file) {
@@ -88,6 +95,16 @@ gst_camera_settings_destroy (GstCameraSettings * settings)
   if (settings->iso_speed) {
     g_hash_table_destroy (settings->iso_speed);
     settings->iso_speed = NULL;
+  }
+
+  if (settings->scene_mode) {
+    g_hash_table_destroy (settings->scene_mode);
+    settings->scene_mode = NULL;
+  }
+
+  if (settings->colour_tone_mode) {
+    g_hash_table_destroy (settings->colour_tone_mode);
+    settings->colour_tone_mode = NULL;
   }
 
   g_free (settings);

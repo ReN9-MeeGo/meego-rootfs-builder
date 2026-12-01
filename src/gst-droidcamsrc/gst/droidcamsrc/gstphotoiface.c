@@ -103,6 +103,25 @@ static gboolean _gst_photo_iface_set_ev_compensation (GstDroidCamSrc * src,
 /* Auto focus */
 static void gst_photo_iface_set_autofocus (GstPhotography * photo, gboolean on);
 
+/* Scene, colour tone and the stored-only settings */
+static gboolean _gst_photo_iface_set_scene_mode (GstDroidCamSrc * src,
+    GstSceneMode mode, gboolean commit);
+static gboolean _gst_photo_iface_set_colour_tone_mode (GstDroidCamSrc * src,
+    GstColourToneMode mode, gboolean commit);
+static gboolean gst_photo_iface_get_scene_mode (GstPhotography * photo,
+    GstSceneMode * mode);
+static gboolean gst_photo_iface_set_scene_mode (GstPhotography * photo,
+    GstSceneMode mode);
+static gboolean gst_photo_iface_get_colour_tone_mode (GstPhotography * photo,
+    GstColourToneMode * mode);
+static gboolean gst_photo_iface_set_colour_tone_mode (GstPhotography * photo,
+    GstColourToneMode mode);
+static gboolean gst_photo_iface_get_flicker_mode (GstPhotography * photo,
+    GstFlickerReductionMode * mode);
+static gboolean gst_photo_iface_set_flicker_mode (GstPhotography * photo,
+    GstFlickerReductionMode mode);
+static GstPhotoCaps gst_photo_iface_get_capabilities (GstPhotography * photo);
+
 void
 gst_photo_iface_init (GType type)
 {
@@ -157,6 +176,13 @@ gst_photo_iface_photo_interface_init (GstPhotographyInterface * iface)
   iface->set_ev_compensation = gst_photo_iface_set_ev_compensation;
 
   iface->set_autofocus = gst_photo_iface_set_autofocus;
+  iface->get_scene_mode = gst_photo_iface_get_scene_mode;
+  iface->set_scene_mode = gst_photo_iface_set_scene_mode;
+  iface->get_colour_tone_mode = gst_photo_iface_get_colour_tone_mode;
+  iface->set_colour_tone_mode = gst_photo_iface_set_colour_tone_mode;
+  iface->get_flicker_mode = gst_photo_iface_get_flicker_mode;
+  iface->set_flicker_mode = gst_photo_iface_set_flicker_mode;
+  iface->get_capabilities = gst_photo_iface_get_capabilities;
 
   // TODO: more
 }
@@ -173,6 +199,9 @@ gst_photo_iface_init_settings (GstDroidCamSrc * src)
   src->photo_settings.zoom = 1.0;
   src->photo_settings.iso_speed = 0;
   src->photo_settings.ev_compensation = 0.0;
+  src->photo_settings.scene_mode = GST_PHOTOGRAPHY_SCENE_MODE_AUTO;
+  src->photo_settings.tone_mode = GST_PHOTOGRAPHY_COLOUR_TONE_MODE_NORMAL;
+  src->photo_settings.flicker_mode = GST_PHOTOGRAPHY_FLICKER_REDUCTION_AUTO;
 
   // TODO: more
 }
@@ -198,7 +227,28 @@ gst_photo_iface_add_properties (GObjectClass * gobject_class)
   g_object_class_override_property (gobject_class, PROP_EV_COMP,
       GST_PHOTOGRAPHY_PROP_EV_COMP);
 
-  // TODO: more
+  g_object_class_override_property (gobject_class, PROP_SCENE_MODE,
+      GST_PHOTOGRAPHY_PROP_SCENE_MODE);
+  g_object_class_override_property (gobject_class, PROP_COLOUR_TONE,
+      GST_PHOTOGRAPHY_PROP_COLOUR_TONE);
+  g_object_class_override_property (gobject_class, PROP_FLICKER_MODE,
+      GST_PHOTOGRAPHY_PROP_FLICKER_MODE);
+  g_object_class_override_property (gobject_class, PROP_NOISE_REDUCTION,
+      GST_PHOTOGRAPHY_PROP_NOISE_REDUCTION);
+  g_object_class_override_property (gobject_class, PROP_APERTURE,
+      GST_PHOTOGRAPHY_PROP_APERTURE);
+  g_object_class_override_property (gobject_class, PROP_EXPOSURE,
+      GST_PHOTOGRAPHY_PROP_EXPOSURE);
+  g_object_class_override_property (gobject_class, PROP_CAPABILITIES,
+      GST_PHOTOGRAPHY_PROP_CAPABILITIES);
+  g_object_class_override_property (gobject_class,
+      PROP_IMAGE_CAPTURE_SUPPORTED_CAPS,
+      GST_PHOTOGRAPHY_PROP_IMAGE_CAPTURE_SUPPORTED_CAPS);
+  g_object_class_override_property (gobject_class,
+      PROP_IMAGE_PREVIEW_SUPPORTED_CAPS,
+      GST_PHOTOGRAPHY_PROP_IMAGE_PREVIEW_SUPPORTED_CAPS);
+  g_object_class_override_property (gobject_class, PROP_AUTOFOCUS,
+      GST_PHOTOGRAPHY_PROP_AUTOFOCUS);
 }
 
 void
@@ -214,8 +264,9 @@ gst_photo_iface_settings_to_params (GstDroidCamSrc * src)
   _gst_photo_iface_set_iso_speed (src, src->photo_settings.iso_speed, FALSE);
   _gst_photo_iface_set_ev_compensation (src,
       src->photo_settings.ev_compensation, FALSE);
-
-  // TODO: more
+  _gst_photo_iface_set_scene_mode (src, src->photo_settings.scene_mode, FALSE);
+  _gst_photo_iface_set_colour_tone_mode (src, src->photo_settings.tone_mode,
+      FALSE);
 }
 
 void
@@ -262,9 +313,48 @@ gst_photo_iface_get_property (GstDroidCamSrc * src, guint prop_id,
     case PROP_EV_COMP:
       g_value_set_float (value, _gst_photo_iface_get_ev_compensation (src));
       return TRUE;
-  }
 
-  // TODO: more
+    case PROP_SCENE_MODE:
+      g_value_set_enum (value, src->photo_settings.scene_mode);
+      return TRUE;
+
+    case PROP_COLOUR_TONE:
+      g_value_set_enum (value, src->photo_settings.tone_mode);
+      return TRUE;
+
+    case PROP_FLICKER_MODE:
+      g_value_set_enum (value, src->photo_settings.flicker_mode);
+      return TRUE;
+
+    case PROP_NOISE_REDUCTION:
+      g_value_set_flags (value, src->photo_settings.noise_reduction);
+      return TRUE;
+
+    case PROP_APERTURE:
+      g_value_set_uint (value, src->photo_settings.aperture);
+      return TRUE;
+
+    case PROP_EXPOSURE:
+      g_value_set_uint (value, src->photo_settings.exposure);
+      return TRUE;
+
+    case PROP_CAPABILITIES:
+      g_value_set_ulong (value,
+          gst_photo_iface_get_capabilities (GST_PHOTOGRAPHY (src)));
+      return TRUE;
+
+    case PROP_IMAGE_CAPTURE_SUPPORTED_CAPS:
+      g_value_take_boxed (value, gst_pad_get_caps (src->imgsrc));
+      return TRUE;
+
+    case PROP_IMAGE_PREVIEW_SUPPORTED_CAPS:
+      g_value_take_boxed (value, gst_pad_get_caps (src->vfsrc));
+      return TRUE;
+
+    case PROP_AUTOFOCUS:
+      g_value_set_boolean (value, src->autofocus);
+      return TRUE;
+  }
 
   return FALSE;
 }
@@ -299,9 +389,38 @@ gst_photo_iface_set_property (GstDroidCamSrc * src, guint prop_id,
       _gst_photo_iface_set_ev_compensation (src, g_value_get_float (value),
           TRUE);
       return TRUE;
-  }
 
-  // TODO: more
+    case PROP_SCENE_MODE:
+      _gst_photo_iface_set_scene_mode (src, g_value_get_enum (value), TRUE);
+      return TRUE;
+
+    case PROP_COLOUR_TONE:
+      _gst_photo_iface_set_colour_tone_mode (src, g_value_get_enum (value),
+          TRUE);
+      return TRUE;
+
+    /* stored only: Android HAL1 has no direct equivalent worth mapping */
+    case PROP_FLICKER_MODE:
+      src->photo_settings.flicker_mode = g_value_get_enum (value);
+      return TRUE;
+
+    case PROP_NOISE_REDUCTION:
+      src->photo_settings.noise_reduction = g_value_get_flags (value);
+      return TRUE;
+
+    case PROP_APERTURE:
+      src->photo_settings.aperture = g_value_get_uint (value);
+      return TRUE;
+
+    case PROP_EXPOSURE:
+      src->photo_settings.exposure = g_value_get_uint (value);
+      return TRUE;
+
+    case PROP_AUTOFOCUS:
+      gst_photo_iface_set_autofocus (GST_PHOTOGRAPHY (src),
+          g_value_get_boolean (value));
+      return TRUE;
+  }
 
   return FALSE;
 }
@@ -372,7 +491,7 @@ _gst_photo_iface_set_flash_mode (GstDroidCamSrc * src, GstFlashMode flash,
     return TRUE;
   }
 
-  camera_params_set (src->camera_params, "flash-mode", val);
+  camera_params_set_listed (src->camera_params, "flash-mode", val);
   GST_OBJECT_UNLOCK (src);
 
   if (!commit) {
@@ -445,13 +564,14 @@ _gst_photo_iface_set_focus_mode (GstDroidCamSrc * src,
   /* Special handling for this focus mode */
   if (!strcmp (val, "continuous")) {
     if (src->mode == MODE_IMAGE) {
-      camera_params_set (src->camera_params, "focus-mode",
+      camera_params_set_listed (src->camera_params, "focus-mode",
           "continuous-picture");
     } else {
-      camera_params_set (src->camera_params, "focus-mode", "continuous-video");
+      camera_params_set_listed (src->camera_params, "focus-mode",
+          "continuous-video");
     }
   } else {
-    camera_params_set (src->camera_params, "focus-mode", val);
+    camera_params_set_listed (src->camera_params, "focus-mode", val);
   }
 
   GST_OBJECT_UNLOCK (src);
@@ -531,7 +651,7 @@ _gst_photo_iface_set_white_balance_mode (GstDroidCamSrc * src,
     return TRUE;
   }
 
-  camera_params_set (src->camera_params, "whitebalance", val);
+  camera_params_set_listed (src->camera_params, "whitebalance", val);
   GST_OBJECT_UNLOCK (src);
 
   if (!commit) {
@@ -664,7 +784,7 @@ _gst_photo_iface_set_iso_speed (GstDroidCamSrc * src, guint iso,
     return TRUE;
   }
 
-  camera_params_set (src->camera_params, "iso", val);
+  camera_params_set_listed (src->camera_params, "iso", val);
   GST_OBJECT_UNLOCK (src);
 
   if (!commit) {
@@ -751,6 +871,7 @@ gst_photo_iface_set_autofocus (GstPhotography * photo, gboolean on)
   GstFocusMode mode;
 
   GST_OBJECT_LOCK (src);
+  src->autofocus = on;
   mode = src->photo_settings.focus_mode;
   GST_OBJECT_UNLOCK (src);
 
@@ -775,4 +896,113 @@ gst_photo_iface_set_autofocus (GstPhotography * photo, gboolean on)
     GST_DEBUG_OBJECT (src, "stopping autofocus");
     gst_droid_cam_src_stop_autofocus (src);
   }
+}
+
+/* Sets HAL parameter param to the value table maps key to, if the HAL lists that value. */
+static gboolean
+_gst_photo_iface_set_mapped (GstDroidCamSrc * src, GHashTable * table,
+    int key, const char *param, gboolean commit)
+{
+  GstDroidCamSrcClass *klass = GST_DROID_CAM_SRC_GET_CLASS (src);
+  const char *val = gst_camera_settings_find_droid (table, key);
+  gchar *values_key;
+  gboolean ok;
+
+  if (!val) {
+    GST_DEBUG_OBJECT (src, "no %s for %d", param, key);
+    return FALSE;
+  }
+
+  GST_OBJECT_LOCK (src);
+  if (!src->camera_params) {
+    GST_OBJECT_UNLOCK (src);
+    return TRUE;
+  }
+
+  values_key = g_strdup_printf ("%s-values", param);
+  ok = camera_params_has_value (src->camera_params, values_key, val);
+  g_free (values_key);
+  if (ok)
+    camera_params_set (src->camera_params, param, val);
+  GST_OBJECT_UNLOCK (src);
+
+  if (!ok) {
+    GST_WARNING_OBJECT (src, "HAL does not support %s=%s", param, val);
+    return FALSE;
+  }
+
+  return commit ? klass->set_camera_params (src) : TRUE;
+}
+
+static gboolean
+_gst_photo_iface_set_scene_mode (GstDroidCamSrc * src, GstSceneMode mode,
+    gboolean commit)
+{
+  src->photo_settings.scene_mode = mode;
+  return _gst_photo_iface_set_mapped (src, src->settings->scene_mode, mode,
+      "scene-mode", commit);
+}
+
+static gboolean
+_gst_photo_iface_set_colour_tone_mode (GstDroidCamSrc * src,
+    GstColourToneMode mode, gboolean commit)
+{
+  src->photo_settings.tone_mode = mode;
+  return _gst_photo_iface_set_mapped (src, src->settings->colour_tone_mode,
+      mode, "effect", commit);
+}
+
+static gboolean
+gst_photo_iface_get_scene_mode (GstPhotography * photo, GstSceneMode * mode)
+{
+  *mode = GST_DROID_CAM_SRC (photo)->photo_settings.scene_mode;
+  return TRUE;
+}
+
+static gboolean
+gst_photo_iface_set_scene_mode (GstPhotography * photo, GstSceneMode mode)
+{
+  return _gst_photo_iface_set_scene_mode (GST_DROID_CAM_SRC (photo), mode,
+      TRUE);
+}
+
+static gboolean
+gst_photo_iface_get_colour_tone_mode (GstPhotography * photo,
+    GstColourToneMode * mode)
+{
+  *mode = GST_DROID_CAM_SRC (photo)->photo_settings.tone_mode;
+  return TRUE;
+}
+
+static gboolean
+gst_photo_iface_set_colour_tone_mode (GstPhotography * photo,
+    GstColourToneMode mode)
+{
+  return _gst_photo_iface_set_colour_tone_mode (GST_DROID_CAM_SRC (photo),
+      mode, TRUE);
+}
+
+static gboolean
+gst_photo_iface_get_flicker_mode (GstPhotography * photo,
+    GstFlickerReductionMode * mode)
+{
+  *mode = GST_DROID_CAM_SRC (photo)->photo_settings.flicker_mode;
+  return TRUE;
+}
+
+static gboolean
+gst_photo_iface_set_flicker_mode (GstPhotography * photo,
+    GstFlickerReductionMode mode)
+{
+  GST_DROID_CAM_SRC (photo)->photo_settings.flicker_mode = mode;
+  return TRUE;
+}
+
+static GstPhotoCaps
+gst_photo_iface_get_capabilities (GstPhotography * photo)
+{
+  return GST_PHOTOGRAPHY_CAPS_EV_COMP | GST_PHOTOGRAPHY_CAPS_ISO_SPEED |
+      GST_PHOTOGRAPHY_CAPS_WB_MODE | GST_PHOTOGRAPHY_CAPS_TONE |
+      GST_PHOTOGRAPHY_CAPS_SCENE | GST_PHOTOGRAPHY_CAPS_FLASH |
+      GST_PHOTOGRAPHY_CAPS_ZOOM | GST_PHOTOGRAPHY_CAPS_FOCUS;
 }
