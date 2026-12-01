@@ -1780,6 +1780,15 @@ gst_droid_cam_src_handle_roi_event (GstDroidCamSrc * src, GstEvent * event)
 
   GST_DEBUG_OBJECT (src, "X scale = %f, Y scale = %f", scaleX, scaleY);
 
+  /* libqcamera sends regions before the camera is open */
+  GST_OBJECT_LOCK (src);
+  if (!src->camera_params) {
+    GST_OBJECT_UNLOCK (src);
+    GST_DEBUG_OBJECT (src, "camera not open, dropping ROI event");
+    goto out;
+  }
+  GST_OBJECT_UNLOCK (src);
+
   regions = gst_structure_get_value (s, "regions");
   if (!regions) {
     GST_WARNING_OBJECT (src, "ROI event missing regions data");

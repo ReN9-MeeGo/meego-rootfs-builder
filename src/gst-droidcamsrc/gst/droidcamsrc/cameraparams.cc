@@ -365,6 +365,9 @@ camera_params_set_video_size (struct camera_params *params, int width,
 int
 camera_params_get_int (struct camera_params *params, const char *key)
 {
+  if (!params)
+    return 0;
+
   std::map < std::string, std::vector < std::string > >::iterator iter =
       params->items.find (key);
   if (iter == params->items.end () || iter->second.size () == 0) {
