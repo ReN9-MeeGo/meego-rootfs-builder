@@ -29,6 +29,8 @@
 #include <QGraphicsWidget>
 #include <QPainter>
 #include <QTransform>
+#include <QObject>
+#include <QTimerEvent>
 
 class QCamAbstractViewfinder;
 class QCamDevice {
@@ -132,6 +134,81 @@ static QGraphicsItem *rotated_root(QGraphicsScene *scene, QGraphicsItem *self)
     return best;
 }
 
+/* CAMERA_UI_COMPAT_DUMP=1: print the scene tree once, 20 s after setup. */
+static void dump_item(QGraphicsItem *it, int depth)
+{
+    QGraphicsObject *obj = it->toGraphicsObject();
+    QRectF r = it->sceneBoundingRect();
+    fprintf(stderr, "camera-ui-compat: %*s%s '%s' scene %g,%g %gx%g rot %g vis %d z %g\n",
+            depth * 2, "", obj ? obj->metaObject()->className() : "item",
+            obj ? obj->objectName().toUtf8().constData() : "",
+            r.x(), r.y(), r.width(), r.height(), it->rotation(), it->isVisible(), it->zValue());
+    if (depth < 12)
+        foreach (QGraphicsItem *c, it->childItems())
+            dump_item(c, depth + 1);
+}
+
+class SceneDumper : public QObject {
+public:
+    explicit SceneDumper(QGraphicsScene *scene) : m_scene(scene) { startTimer(20000); }
+protected:
+    void timerEvent(QTimerEvent *e)
+    {
+        killTimer(e->timerId());
+        foreach (QGraphicsItem *it, m_scene->items())
+            if (!it->parentItem())
+                dump_item(it, 0);
+        deleteLater();
+    }
+private:
+    QGraphicsScene *m_scene;
+};
+
+/*
+ * camera-ui's FullScreenLandscapeWidget undoes the scene rotation and keeps a
+ * landscape box the size of the landscape screen (1200x1080) in physical
+ * axes, as on the N9's landscape panel. On the portrait Titan it overhangs
+ * the right edge and the capture button lands off-screen. Fit each one to
+ * the physical screen; camera-ui may re-apply its geometry, so keep checking.
+ */
+static void fit_landscape_widget(QGraphicsWidget *w, const QSizeF &phys)
+{
+    if (w->size() != phys) {
+        w->setMinimumSize(phys);
+        w->setMaximumSize(phys);
+        w->resize(phys);
+    }
+    /* move its top-left onto the screen's, in the parent's coordinates */
+    QPointF off = w->sceneBoundingRect().topLeft();
+    if (qAbs(off.x()) < 0.5 && qAbs(off.y()) < 0.5)
+        return;
+    QGraphicsItem *p = w->parentItem();
+    QPointF d = p ? p->mapFromScene(-off) - p->mapFromScene(QPointF(0, 0)) : -off;
+    w->setPos(w->pos() + d);
+    if (debug())
+        fprintf(stderr, "camera-ui-compat: fitted landscape widget, was at %g,%g\n",
+                off.x(), off.y());
+}
+
+class LandscapeFitter : public QObject {
+public:
+    LandscapeFitter(QGraphicsScene *scene, const QSizeF &phys)
+        : m_scene(scene), m_phys(phys) { startTimer(500); }
+protected:
+    void timerEvent(QTimerEvent *)
+    {
+        foreach (QGraphicsItem *it, m_scene->items()) {
+            QGraphicsObject *obj = it->toGraphicsObject();
+            if (obj && obj->isWidget() &&
+                !strcmp(obj->metaObject()->className(), "FullScreenLandscapeWidget"))
+                fit_landscape_widget(static_cast<QGraphicsWidget *>(obj), m_phys);
+        }
+    }
+private:
+    QGraphicsScene *m_scene;
+    QSizeF m_phys;
+};
+
 bool QCamDevice::setViewfinder(QCamAbstractViewfinder *viewfinder)
 {
     typedef bool (*fn)(QCamDevice *, QCamAbstractViewfinder *);
@@ -148,6 +225,11 @@ bool QCamDevice::setViewfinder(QCamAbstractViewfinder *viewfinder)
         QSizeF land(qMax(phys.width(), phys.height()), qMin(phys.width(), phys.height()));
         g_root = rotated_root(scene, w);
         g_land = land;
+        if (getenv("CAMERA_UI_COMPAT_DUMP"))
+            new SceneDumper(scene);
+        static LandscapeFitter *fitter;
+        if (!fitter)
+            fitter = new LandscapeFitter(scene, QSizeF(phys));
         w->setPos(0, 0);
         w->setMinimumSize(land);
         w->setMaximumSize(land);
