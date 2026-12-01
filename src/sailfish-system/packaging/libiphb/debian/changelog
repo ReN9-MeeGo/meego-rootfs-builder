@@ -1,0 +1,12 @@
+libiphb (1.2.8-0meego2) forky; urgency=medium
+
+  * Forky multiarch build: libraries in the multiarch libdir, daemons
+    Multi-Arch: foreign.
+
+ -- DakeuTaepi <116033088+DakeuTaepi@users.noreply.github.com>  Tue, 01 Dec 2026 12:20:23 +0200
+
+libiphb (1.2.8-0meego1) bookworm; urgency=medium
+
+  * Sailfish OS libiphb packaged for the Debian MeeGo rootfs.
+
+ -- DakeuTaepi <116033088+DakeuTaepi@users.noreply.github.com>  Fri, 27 Nov 2026 12:00:00 +0000

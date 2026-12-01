@@ -1,0 +1,30 @@
+Source: dsme
+Section: admin
+Priority: optional
+Maintainer: DakeuTaepi <116033088+DakeuTaepi@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), pkg-config, libglib2.0-dev, libdbus-1-dev,
+ libiphb-dev (>= 1.2.0), libdsme-dev (>= 0.67.0), libsystemd-dev, mce-dev (>= 1.12.3),
+ libngf0-dev (>= 0.24), libcryptsetup-dev
+Standards-Version: 4.6.2
+Homepage: https://github.com/sailfishos/dsme
+
+Package: dsme
+Architecture: any
+Multi-Arch: foreign
+Depends: ${shlibs:Depends}, ${misc:Depends}, dbus, systemd, libdsme0.3.0 (>= 0.67.0)
+Recommends: ngfd
+Provides: getbootstate
+Description: Device State Management Entity (Sailfish OS)
+ System state machine (USER, ACTDEAD, SHUTDOWN, REBOOT), shutdown and
+ reboot policy, hardware and process watchdogs, thermal management and
+ the iphb wake-up service. Replaces Harmattan dsme 0.63.
+ .
+ Old Harmattan clients keep linking libdsme0.2.0 and talk to this daemon
+ over the same dsmesock protocol.
+
+Package: dsme-plugin-dev
+Section: devel
+Architecture: any
+Depends: ${misc:Depends}, libdsme-dev, libglib2.0-dev
+Description: Device State Management Entity - plugin headers
+ Headers and pkg-config file for building dsme plugins.

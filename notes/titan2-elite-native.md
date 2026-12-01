@@ -164,8 +164,12 @@ it, sysuid's volume extension aborts on a NULL D-Bus connection.
 
 ## Display power (mce)
 
-Sailfish mce and dsme run natively (the `~/MeeGo/system` packages, installed by hand
-for now). mce dims after 30 s and blanks 3 s later; the power key toggles the display.
+Sailfish mce and dsme run natively, arm64, in place of Harmattan's armhf ones.
+`src/sailfish-system/build-forky.sh` builds them in forky containers into
+`packages-sailfish/`; libiphb0 is built for armhf too, as the M-A:same library must
+match on both arches. The daemons are `Multi-Arch: foreign`, so armhf packages that
+depend on mce or dsme take them. mce dims after 30 s and blanks 3 s later; the power
+key toggles the display.
 - mce switches the panel through the compositor, `org.nemomobile.compositor`
   `setUpdatesEnabled(b)`, which lipstick implements on Sailfish. Without it mce goes to
   "logical off" at once. `compositor-shim` (src/compositor-shim) owns the name and runs
@@ -186,8 +190,6 @@ for now). mce dims after 30 s and blanks 3 s later; the power key toggles the di
 
 - GPU: apps still draw through X11 raster, not GLES.
 - No status bar (see the kbase dma-buf note under Session).
-- mce, dsme and their libraries are not in the recipe yet: build.sh does not install
-  the `~/MeeGo/system` packages.
 - TitanKey keyboard: UT remaps it with keyd; MeeGo gets the raw keys.
 - Modem/telephony shims are the container's (ut-overlay) and are not started natively.
 - Audio borrows UT's PulseAudio from `system_a`, so a UT update can change it under us.

@@ -1,0 +1,8 @@
+# package  tag  repository (build order)
+libdsme    0.67.0        https://github.com/sailfishos/libdsme.git
+mce-dev    1.36.0        https://github.com/sailfishos/mce-dev.git
+libngf     0.29          https://github.com/sailfishos/libngf.git
+usb-moded  0.86.0+mer56  https://github.com/sailfishos/usb-moded.git
+libiphb    1.2.8         https://github.com/sailfishos/libiphb.git
+dsme       0.84.9        https://github.com/sailfishos/dsme.git
+mce        1.122.4       https://github.com/sailfishos/mce.git

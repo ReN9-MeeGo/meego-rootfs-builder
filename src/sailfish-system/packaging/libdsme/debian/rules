@@ -1,0 +1,15 @@
+#!/usr/bin/make -f
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+DSO = libdsme.so.0.3.0 libdsme_dbus_if.so.0.3.0 libthermalmanager_dbus_if.so.0.3.0
+
+%:
+	dh $@
+
+# The default target also builds the unit tests (needs check); skip them.
+override_dh_auto_build:
+	$(MAKE) $(DSO)
+
+override_dh_auto_install:
+	$(MAKE) install_main install_devel DESTDIR=$(CURDIR)/debian/tmp LIBDIR=/usr/lib/$(DEB_HOST_MULTIARCH)
+
+override_dh_auto_test:

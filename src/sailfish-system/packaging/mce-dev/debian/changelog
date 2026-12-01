@@ -1,0 +1,12 @@
+mce-dev (1.36.0-0meego2) forky; urgency=medium
+
+  * Forky multiarch build: libraries in the multiarch libdir, daemons
+    Multi-Arch: foreign.
+
+ -- DakeuTaepi <116033088+DakeuTaepi@users.noreply.github.com>  Tue, 01 Dec 2026 12:20:23 +0200
+
+mce-dev (1.36.0-0meego1) bookworm; urgency=medium
+
+  * Sailfish OS mce-dev packaged for the Debian MeeGo rootfs.
+
+ -- DakeuTaepi <116033088+DakeuTaepi@users.noreply.github.com>  Fri, 27 Nov 2026 12:00:00 +0000

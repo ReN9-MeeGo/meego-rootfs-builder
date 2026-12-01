@@ -1,0 +1,18 @@
+#!/usr/bin/make -f
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+MK := _LIBDIR=/usr/lib _UNITDIR=/lib/systemd/system ENABLE_MANPAGE_INSTALL=n
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	$(MAKE) $(MK)
+
+# The Makefile also links multi-user.target.wants; dh_installsystemd
+# enables the unit instead.
+override_dh_auto_install:
+	$(MAKE) install $(MK) DESTDIR=$(CURDIR)/debian/tmp
+	rm -rf debian/tmp/lib/systemd/system/multi-user.target.wants
+	install -d debian/tmp/var/lib/mce
+
+override_dh_auto_test:

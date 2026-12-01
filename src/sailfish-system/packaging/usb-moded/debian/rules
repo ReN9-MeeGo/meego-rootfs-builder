@@ -1,0 +1,13 @@
+#!/usr/bin/make -f
+V := $(shell dpkg-parsechangelog -SVersion | sed 's/-[^-]*$$//')
+D := $(CURDIR)/debian/usb-moded-dev
+%:
+	dh $@
+
+override_dh_autoreconf override_dh_auto_clean override_dh_auto_configure override_dh_auto_build override_dh_auto_test:
+
+override_dh_auto_install:
+	install -m644 -D -t $(D)/usr/include/usb-moded src/usb_moded-dbus.h \
+	  src/usb_moded-modes.h src/usb_moded-appsync-dbus.h src/com.meego.usb_moded.xml
+	sed 's/@VERSION@/$(V)/' usb_moded.pc.in > usb_moded.pc
+	install -m644 -D usb_moded.pc $(D)/usr/lib/pkgconfig/usb_moded.pc

@@ -1,0 +1,6 @@
+usr/sbin
+usr/lib/dsme/*.so
+usr/lib/startup
+etc
+var/lib/dsme
+var/lib/environment

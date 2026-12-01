@@ -144,12 +144,22 @@ actions:
   - action: overlay
     source: packages-droidian
     destination: /opt/meego-packages
+{{- if eq $device "titan2-elite" }}
+
+  # Sailfish mce and dsme, arm64, for the native boot (src/sailfish-system).
+  # They replace Harmattan's armhf ones; Harmattan clients reach them over
+  # D-Bus and dsme's sockets.
+  - action: overlay
+    source: packages-sailfish
+    destination: /opt/meego-packages
+{{- end }}
 {{- end }}
 
-  # Create a local repository from the copied packages
+  # Create a local repository from the copied packages. -m keeps both arches
+  # of a package at one version (libiphb0 arm64 + armhf).
   - action: run
     chroot: true
-    command: cd /opt/meego-packages && dpkg-scanpackages . /dev/null > Packages
+    command: cd /opt/meego-packages && dpkg-scanpackages -m . /dev/null > Packages
 
   - action: run
     chroot: true
@@ -279,8 +289,15 @@ actions:
   # the modem/telephony/telepathy subtrees.
   - action: apt
     packages:
+{{- if and (eq $flavor "device") (eq $device "titan2-elite") }}
+      - mce
+      - mce-tools
+      - mce-config-legacy
+      - dsme
+{{- else }}
       - mce{{ $m }}
       - dsme{{ $m }}
+{{- end }}
       - sensord{{ $m }}
       - ohm{{ $m }}
       - ohm-plugins-misc{{ $m }}

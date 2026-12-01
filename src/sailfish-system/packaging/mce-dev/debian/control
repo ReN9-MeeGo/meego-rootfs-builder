@@ -1,0 +1,13 @@
+Source: mce-dev
+Section: devel
+Priority: optional
+Maintainer: DakeuTaepi <116033088+DakeuTaepi@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://github.com/sailfishos/mce-dev
+
+Package: mce-dev
+Architecture: all
+Depends: ${misc:Depends}
+Description: MCE D-Bus interface headers (Sailfish OS)
+ D-Bus service, method and signal names of the Mode Control Entity.

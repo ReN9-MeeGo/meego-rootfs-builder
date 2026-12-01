@@ -1,0 +1,22 @@
+Source: libiphb
+Section: libs
+Priority: optional
+Maintainer: DakeuTaepi <116033088+DakeuTaepi@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), libglib2.0-dev, libdbus-1-dev, libdsme-dev (>= 0.65.0), mce-dev (>= 1.12.3)
+Standards-Version: 4.6.2
+Homepage: https://github.com/sailfishos/libiphb
+
+Package: libiphb0
+Architecture: any
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: IP heartbeat client library (Sailfish OS)
+ Client side of dsme's iphb wake-up service. Replaces Harmattan's
+ libiphb0 1.0.0 (same soname).
+
+Package: libiphb-dev
+Section: libdevel
+Architecture: any
+Depends: libiphb0 (= ${binary:Version}), ${misc:Depends}
+Description: IP heartbeat client library - development files
+ Headers and pkg-config files for libiphb.

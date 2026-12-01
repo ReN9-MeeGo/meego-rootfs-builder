@@ -1,0 +1,33 @@
+Source: mce
+Section: admin
+Priority: optional
+Maintainer: DakeuTaepi <116033088+DakeuTaepi@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), pkg-config, python3, libglib2.0-dev, libdbus-1-dev,
+ libdsme-dev (>= 0.65.0), libiphb-dev, mce-dev (>= 1.36.0), libngf0-dev (>= 0.24),
+ libsystemd-dev, libudev-dev, linux-libc-dev, usb-moded-dev
+Standards-Version: 4.6.2
+Homepage: https://github.com/sailfishos/mce
+
+Package: mce
+Architecture: any
+Multi-Arch: foreign
+Depends: ${shlibs:Depends}, ${misc:Depends}, dbus, systemd, dsme (>= 0.79.0)
+Description: Mode Control Entity (Sailfish OS)
+ Display, backlight and blanking policy, touch/key lock, proximity,
+ power key, LEDs, inactivity, call and radio state tracking.
+ Replaces Harmattan mce 1.12; serves the same com.nokia.mce D-Bus API
+ except thermal state, device mode, power-on time and wall clock info.
+
+Package: mce-tools
+Architecture: any
+Multi-Arch: foreign
+Depends: ${shlibs:Depends}, ${misc:Depends}, mce (= ${binary:Version})
+Description: Mode Control Entity - tools
+ mcetool (query and change mce state and settings) and evdev_trace.
+
+Package: mce-config-legacy
+Architecture: all
+Depends: ${misc:Depends}, mce
+Description: Mode Control Entity - Nokia N9/N950 settings
+ LED patterns of the Nokia RX-34/RX-44/RM-680/RM-696 devices and
+ camera pop-out unlock. Only useful on that hardware.

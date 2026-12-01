@@ -1,0 +1,23 @@
+Source: libngf
+Section: libs
+Priority: optional
+Maintainer: DakeuTaepi <116033088+DakeuTaepi@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), libglib2.0-dev, libdbus-1-dev, libdbus-glib-1-dev, check
+Standards-Version: 4.6.2
+Homepage: https://github.com/sailfishos/libngf
+
+Package: libngf0-0.24-0
+Architecture: any
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Non-graphic feedback client library (Sailfish OS)
+ Client library for ngfd (soname libngf0-0.24.so.0). Installs next to
+ Harmattan's libngf0 0.21 (libngf0-0.1.so.0), which old apps still link.
+
+Package: libngf0-dev
+Section: libdevel
+Architecture: any
+Depends: libngf0-0.24-0 (= ${binary:Version}), libdbus-1-dev, libglib2.0-dev, ${misc:Depends}
+Replaces: libngf0 (<< 0.22)
+Description: Non-graphic feedback client library - development files
+ Headers and pkg-config files for libngf.

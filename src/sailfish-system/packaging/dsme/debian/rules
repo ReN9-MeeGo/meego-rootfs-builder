@@ -1,0 +1,34 @@
+#!/usr/bin/make -f
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+D := $(CURDIR)/debian/tmp
+
+%:
+	dh $@
+
+# Same feature set as Sailfish's rpm/dsme.spec. --exec-prefix: configure.ac
+# bakes "$exec_prefix/sbin" into dsme (dsme-server path), NONE without it.
+override_dh_auto_configure:
+	dh_auto_configure -- --libdir=/usr/lib --exec-prefix=/usr --disable-static \
+	  --disable-poweron-timer --disable-upstart --enable-runlevel \
+	  --enable-systemd --enable-pwrkeymonitor \
+	  --disable-validatorlistener --enable-abootsettings
+
+override_dh_auto_build:
+	dh_auto_build -- _LIBDIR=/usr/lib
+
+override_dh_auto_install:
+	dh_auto_install -- _LIBDIR=/usr/lib
+	install -d $(D)/etc/dsme $(D)/var/lib/dsme
+	echo 0 > $(D)/var/lib/dsme/alarm_queue_status
+	install -D -m644 reboot-via-dsme.sh $(D)/etc/profile.d/reboot-via-dsme.sh
+	install -D -m755 preinit/set_system_time $(D)/usr/lib/startup/preinit/set_system_time
+	# No StartLimitAction=reboot: a crash-looping dsme must not reboot the
+	# device while boots are being debugged.
+	sed -e 's|@LIBDIR@|/usr/lib|g' -e '/^StartLimitAction=reboot/d' \
+	  rpm/dsme.service.in > debian/dsme.service
+	# R&D flag: do not arm the hardware watchdog and do not enter MALF, so
+	# a crashing dsme does not reboot the device. Delete the file to restore.
+	install -d $(D)/var/lib/environment/dsme
+	echo DSME_RD_FLAGS=no-omap-wd,no-ext-wd > $(D)/var/lib/environment/dsme/50-meego-rd.conf
+
+override_dh_auto_test:

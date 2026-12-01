@@ -1,0 +1,9 @@
+usr/sbin/mce
+usr/sbin/dummy_compositor
+usr/lib/mce/modules/*.so
+etc/mce/10mce.ini
+etc/mce/20*.ini
+etc/dbus-1
+etc/tmpfiles.d
+lib/systemd/system/mce.service
+var/lib/mce

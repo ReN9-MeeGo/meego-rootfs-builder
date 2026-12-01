@@ -1,0 +1,14 @@
+Source: usb-moded
+Section: devel
+Priority: optional
+Maintainer: DakeuTaepi <116033088+DakeuTaepi@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://github.com/sailfishos/usb-moded
+
+Package: usb-moded-dev
+Architecture: all
+Depends: libdbus-1-dev, ${misc:Depends}
+Description: usb_moded D-Bus interface headers (Sailfish OS)
+ Header-only package: D-Bus names and mode names of usb_moded, as used by
+ mce. The daemon itself is not built; Harmattan's usb-moded stays.

@@ -1,0 +1,24 @@
+Source: libdsme
+Section: libs
+Priority: optional
+Maintainer: DakeuTaepi <116033088+DakeuTaepi@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), libglib2.0-dev
+Standards-Version: 4.6.2
+Homepage: https://github.com/sailfishos/libdsme
+
+Package: libdsme0.3.0
+Architecture: any
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: DSME client libraries (Sailfish OS)
+ dsmesock client library and D-Bus interface names for dsme.
+ Named after the library version like Harmattan's libdsme0.2.0, which
+ stays installed for old binaries: Maemo's libcal1 and libdsme0.2.0
+ declare Conflicts: libdsme0.
+
+Package: libdsme-dev
+Section: libdevel
+Architecture: any
+Depends: libdsme0.3.0 (= ${binary:Version}), libglib2.0-dev, ${misc:Depends}
+Description: DSME client libraries - development files
+ Headers and pkg-config files for libdsme.
