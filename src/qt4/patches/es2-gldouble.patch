@@ -1,0 +1,17 @@
+Make the ES2 GLdouble typedef match current Khronos gl2ext.h, which
+declares it as double; the old GLfloat typedef conflicts with it.
+
+--- a/src/opengl/qgl.h	2026-12-06 22:53:27.567177235 +0200
++++ b/src/opengl/qgl.h	2026-12-06 22:53:27.608619448 +0200
+@@ -81,9 +81,8 @@
+ # ifndef GL_DOUBLE
+ #  define GL_DOUBLE GL_FLOAT
+ # endif
+-# ifndef GLdouble
+-typedef GLfloat GLdouble;
+-# endif
++// Same type as Khronos gl2ext.h (GL_NV_path_rendering), so both can be included.
++typedef double GLdouble;
+ #else
+ # include <GL/gl.h>
+ #endif

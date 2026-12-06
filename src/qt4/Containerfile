@@ -1,0 +1,12 @@
+FROM docker.io/library/debian:forky
+RUN dpkg --add-architecture arm64 && apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+      crossbuild-essential-arm64 g++ make perl pkgconf pkgconf:arm64 dpkg-dev \
+      patch xz-utils ca-certificates \
+      libx11-dev:arm64 libxext-dev:arm64 libxrender-dev:arm64 libxrandr-dev:arm64 \
+      libxinerama-dev:arm64 libxi-dev:arm64 libxfixes-dev:arm64 libxcursor-dev:arm64 \
+      libsm-dev:arm64 libice-dev:arm64 libfontconfig-dev:arm64 libfreetype-dev:arm64 \
+      libglib2.0-dev:arm64 libdbus-1-dev:arm64 libpng-dev:arm64 libjpeg-dev:arm64 \
+      libtiff-dev:arm64 zlib1g-dev:arm64 libsqlite3-dev:arm64 libxtst-dev:arm64 \
+      libgles-dev:arm64 libegl-dev:arm64 >/dev/null && \
+    rm -rf /var/lib/apt/lists/*

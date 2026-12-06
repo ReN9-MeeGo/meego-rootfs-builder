@@ -1,0 +1,13 @@
+findMessage() returns a pointer; GCC 16 rejects ordering it against 0.
+
+--- a/tools/linguist/linguist/messagemodel.cpp	2026-12-06 22:58:44.125630608 +0200
++++ b/tools/linguist/linguist/messagemodel.cpp	2026-12-06 22:58:44.210630999 +0200
+@@ -183,7 +183,7 @@
+         if (ContextItem *c = one->findContext(oc->context())) {
+             for (int j = 0; j < oc->messageCount(); ++j) {
+                 MessageItem *m = oc->messageItem(j);
+-                if (c->findMessage(m->text(), m->comment()) >= 0)
++                if (c->findMessage(m->text(), m->comment()) != 0)
+                     ++inBoth;
+             }
+         }
