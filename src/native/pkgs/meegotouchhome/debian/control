@@ -8,7 +8,8 @@ Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libmeegotouch-qt4
 
 Package: libmeegotouchhome0-qt48
 Architecture: arm64
-Depends: ${shlibs:Depends}, ${misc:Depends}, meegotouchtheme
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Recommends: meegotouchtheme, libcontentaction-data
 Conflicts: libmeegotouchhome0
 Description: MeeGo Touch home screen library, open-source version (Qt 4.8 build)
  Its stylesheets differ from Nokia's 1.3 library but use the same paths,

@@ -37,3 +37,7 @@ Each `pkgs/PKG` has `source` (git URL and revision), `patches/` and `debian/`.
 `test/run.sh app|comp|home` installs the debs in a container and runs them
 under qemu and Xvfb with Nokia's theme. Build `test/Containerfile` as
 `localhost/meego-test-forky` first. Output: `$WORK/test/MODE`.
+
+The open home screen names wallpaper and launch bar images that Nokia's theme
+does not have; libmeegotouch draws missing images solid red. The test makes
+stand-ins.
