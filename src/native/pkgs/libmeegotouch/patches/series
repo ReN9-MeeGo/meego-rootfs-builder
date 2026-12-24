@@ -1,0 +1,6 @@
+aarch64-is-a-device.patch
+unistd.patch
+lp64-x11-properties.patch
+arm64-cache-dir.patch
+link-x11.patch
+icu-through-mlocale.patch

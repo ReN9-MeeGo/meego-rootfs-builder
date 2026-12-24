@@ -1,0 +1,20 @@
+diff -ru a/src/libmeegotouchhome/switcherbuttonview.cpp b/src/libmeegotouchhome/switcherbuttonview.cpp
+--- a/src/libmeegotouchhome/switcherbuttonview.cpp	2026-12-24 16:21:36.775744518 +0200
++++ b/src/libmeegotouchhome/switcherbuttonview.cpp	2026-12-24 16:21:36.775879315 +0200
+@@ -378,13 +378,13 @@
+ 
+     // Update only if geometry has changed
+     if (updatedXWindowIconGeometry != iconSceneGeometry) {
+-        // Replace the old X icon geometry property for the window with iconGeometry, which consists of 4 unsigned ints (32 bits)
+-        unsigned int iconGeometry[4];
++        // Replace the old X icon geometry property for the window with iconGeometry, which consists of 4 longs (Xlib's type for 32-bit items)
++        long iconGeometry[4];
+         iconGeometry[0] = iconSceneGeometry.x();
+         iconGeometry[1] = iconSceneGeometry.y();
+         iconGeometry[2] = iconSceneGeometry.width();
+         iconGeometry[3] = iconSceneGeometry.height();
+-        X11Wrapper::XChangeProperty(QX11Info::display(), model()->xWindow(), iconGeometryAtom, XA_CARDINAL, sizeof(unsigned int) * 8, PropModeReplace, (unsigned char *)&iconGeometry, 4);
++        X11Wrapper::XChangeProperty(QX11Info::display(), model()->xWindow(), iconGeometryAtom, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&iconGeometry, 4);
+ 
+         // Store which position has already been updated
+         updatedXWindowIconGeometry = iconSceneGeometry;

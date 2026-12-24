@@ -1,0 +1,29 @@
+Source: libmeegotouch
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), libqt4-meego-dev, qt4-meego-cross-tools,
+ contextkit-qt48-dev, libmlocale-qt48-dev, libmaliit1-qt48-dev, libgconf2-dev,
+ libx11-dev, libxdamage-dev, libxfixes-dev, libxcomposite-dev, libgles-dev, libegl-dev
+
+Package: libmeegotouch0-qt48
+Architecture: arm64
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}, libmeegotouch-bin-qt48 | libmeegotouch-bin
+Recommends: meegotouchtheme
+Description: MeeGo Touch core, views, extensions and settings libraries (Qt 4.8 build)
+
+Package: libmeegotouch-bin-qt48
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Replaces: libmeegotouch-bin, libmeegotouch-l10n-engineering-english
+Description: MeeGo Touch theme daemon, applet runners, shaders and device targets (Qt 4.8 build)
+
+Package: libmeegotouch-qt48-dev
+Architecture: arm64
+Section: libdevel
+Depends: libmeegotouch0-qt48 (= ${binary:Version}), ${shlibs:Depends}, ${misc:Depends},
+ libqt4-meego-dev, contextkit-qt48-dev, libmlocale-qt48-dev, libmaliit1-qt48-dev, libgconf2-dev,
+ libx11-dev, libxdamage-dev, libxfixes-dev, libxcomposite-dev
+Description: MeeGo Touch headers, qmake features and code generators (Qt 4.8 build)

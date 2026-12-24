@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    mkdir -p -m a+w /var/cache/meegotouch-arm64 /var/cache/meegotouch-arm64/css
+fi
+#DEBHELPER#

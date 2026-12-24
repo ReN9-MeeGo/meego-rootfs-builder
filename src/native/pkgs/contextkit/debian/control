@@ -1,0 +1,27 @@
+Source: contextkit
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), libqt4-meego-dev, qt4-meego-cross-tools, libcdb-dev, libdbus-1-dev
+
+Package: libcontextsubscriber0-qt48
+Architecture: arm64
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Replaces: libcontextsubscriber0
+Description: ContextKit subscriber library (Qt 4.8 build)
+
+Package: libcontextprovider0-qt48
+Architecture: arm64
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Replaces: libcontextprovider0
+Description: ContextKit provider library (Qt 4.8 build)
+
+Package: contextkit-qt48-dev
+Architecture: arm64
+Multi-Arch: same
+Section: libdevel
+Depends: libcontextsubscriber0-qt48 (= ${binary:Version}), libcontextprovider0-qt48 (= ${binary:Version}), libqt4-meego-dev, libdbus-1-dev, ${misc:Depends}
+Description: ContextKit development files (Qt 4.8 build)

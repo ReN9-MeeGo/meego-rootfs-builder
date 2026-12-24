@@ -1,0 +1,121 @@
+diff -ru a/src/mcompositemanager.cpp b/src/mcompositemanager.cpp
+--- a/src/mcompositemanager.cpp	2026-12-24 16:19:46.211680517 +0200
++++ b/src/mcompositemanager.cpp	2026-12-24 16:19:46.212701327 +0200
+@@ -473,7 +473,7 @@
+     if (!i)
+         return;
+ 
+-    CARD32 d[1];
++    long d[1]; // Xlib takes format-32 data as longs
+     if (i->isVisible())
+         d[0] = i->isDirectRendered() ? ATOM(_M_WM_WINDOW_DIRECT_VISIBLE)
+                                      : ATOM(_M_WM_WINDOW_COMPOSITED_VISIBLE);
+@@ -2881,7 +2881,7 @@
+ 
+     if (pc && pc->isVirtual())
+         return;
+-    CARD32 d[2];
++    long d[2];
+     d[0] = state;
+     d[1] = None;
+ 
+diff -ru a/src/mwindowpropertycache.cpp b/src/mwindowpropertycache.cpp
+--- a/src/mwindowpropertycache.cpp	2026-12-24 16:19:46.215987667 +0200
++++ b/src/mwindowpropertycache.cpp	2026-12-24 16:19:46.216137109 +0200
+@@ -469,8 +469,8 @@
+         replyCollected(me);
+         transient_for = None;
+         if (r) {
+-            if (xcb_get_property_value_length(r) == sizeof(Window))
+-                transient_for = *((Window*)xcb_get_property_value(r));
++            if (xcb_get_property_value_length(r) == sizeof(xcb_window_t))
++                transient_for = *((xcb_window_t*)xcb_get_property_value(r));
+             free(r);
+             if (transient_for == window)
+                 transient_for = 0;
+@@ -499,8 +499,8 @@
+         replyCollected(me);
+         invoked_by = None;
+         if (r) {
+-            if (xcb_get_property_value_length(r) == sizeof(Window))
+-                invoked_by = *((Window*)xcb_get_property_value(r));
++            if (xcb_get_property_value_length(r) == sizeof(xcb_window_t))
++                invoked_by = *((xcb_window_t*)xcb_get_property_value(r));
+             free(r);
+         }
+     }
+@@ -726,8 +726,18 @@
+         xcb_get_property_cookie_t c = { requests[me].cookie };
+         r = xcb_get_property_reply(xcb_conn, c, 0);
+         replyCollected(me);
+-        if (r && xcb_get_property_value_length(r) >= int(sizeof(XWMHints))) {
+-            memcpy(wmhints, xcb_get_property_value(r), sizeof(XWMHints));
++        // On the wire it is 9 32-bit fields; XWMHints has longs in it.
++        if (r && xcb_get_property_value_length(r) >= int(9 * sizeof(CARD32))) {
++            const CARD32 *p = (const CARD32*)xcb_get_property_value(r);
++            wmhints->flags = p[0];
++            wmhints->input = p[1];
++            wmhints->initial_state = p[2];
++            wmhints->icon_pixmap = p[3];
++            wmhints->icon_window = p[4];
++            wmhints->icon_x = p[5];
++            wmhints->icon_y = p[6];
++            wmhints->icon_mask = p[7];
++            wmhints->window_group = p[8];
+             if (prestartedApp())
+                 // Ignore the bogus iconic initial_state requests
+                 // of prestarted apps.
+@@ -885,11 +895,13 @@
+             // We have an idea about this window's state and Qt is trying
+             // to interfere because it doesn't know yet that we are in
+             // command.  Don't let this happen.
++        {
++            long wmstate[2] = { window_state, None };
+             XChangeProperty(QX11Info::display(), window,
+                             ATOM(WM_STATE), ATOM(WM_STATE),
+                             32, PropModeReplace,
+-                            (unsigned char *)(CARD32[]){window_state, None},
+-                            2);
++                            (unsigned char *)wmstate, 2);
++        }
+         free(r);
+     }
+     return window_state;
+@@ -945,8 +957,8 @@
+     wm_protocols.clear();
+     if (!r)
+         return wm_protocols;
+-    int n_atoms = xcb_get_property_value_length(r) / sizeof(Atom);
+-    Atom* atoms = (Atom*)xcb_get_property_value(r);
++    int n_atoms = xcb_get_property_value_length(r) / sizeof(xcb_atom_t);
++    xcb_atom_t* atoms = (xcb_atom_t*)xcb_get_property_value(r);
+     for (int i = 0; i < n_atoms; ++i)
+         wm_protocols.append(atoms[i]);
+     free(r);
+@@ -967,8 +979,8 @@
+         net_wm_state.clear();
+         return net_wm_state;
+     }
+-    int n_atoms = xcb_get_property_value_length(r) / sizeof(Atom);
+-    Atom* atoms = (Atom*)xcb_get_property_value(r);
++    int n_atoms = xcb_get_property_value_length(r) / sizeof(xcb_atom_t);
++    xcb_atom_t* atoms = (xcb_atom_t*)xcb_get_property_value(r);
+     net_wm_state.resize(n_atoms);
+     for (int i = 0; i < n_atoms; ++i)
+         net_wm_state[i] = atoms[i];
+@@ -1136,11 +1148,12 @@
+     r = xcb_get_property_reply(xcb_conn, c, 0);
+     replyCollected(me);
+     if (r) {
+-        int n = xcb_get_property_value_length(r) / (int)sizeof(Atom);
++        int n = xcb_get_property_value_length(r) / (int)sizeof(xcb_atom_t);
+         if (n > 0) {
+             type_atoms.resize(n);
+-            memcpy(type_atoms.data(), xcb_get_property_value(r),
+-                   xcb_get_property_value_length(r));
++            const xcb_atom_t *a = (xcb_atom_t*)xcb_get_property_value(r);
++            for (int i = 0; i < n; ++i)
++                type_atoms[i] = a[i];
+         }
+         free(r);
+     }

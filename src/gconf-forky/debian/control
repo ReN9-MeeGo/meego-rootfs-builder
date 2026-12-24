@@ -11,14 +11,14 @@ Build-Depends: debhelper-compat (= 13),
                libpolkit-gobject-1-dev,
                libldap2-dev,
                intltool (>= 0.35.0),
-               libxml-parser-perl,
+               libxml-parser-perl:native,
                gettext,
-               python3,
+               python3:any,
                xsltproc,
                docbook-xsl,
                gtk-doc-tools,
-               gobject-introspection,
-               libgirepository1.0-dev
+               gobject-introspection:native,
+               libgirepository1.0-dev:native
 Standards-Version: 3.9.4
 Homepage: https://gitlab.gnome.org/Archive/gconf
 
@@ -104,3 +104,17 @@ Description: GNOME configuration database system (shared libraries)
  This package contains the shared libraries.
  .
  This package is for legacy applications and no longer used by GNOME.
+
+Package: libgconf2-dev
+Section: libdevel
+Architecture: any
+Multi-Arch: same
+Depends: ${misc:Depends},
+         libgconf-2-4 (= ${binary:Version}),
+         libglib2.0-dev,
+         libdbus-1-dev
+Description: GNOME configuration database system (development)
+ GConf is a configuration database system for storing application
+ preferences.
+ .
+ This package contains the headers and pkg-config file.

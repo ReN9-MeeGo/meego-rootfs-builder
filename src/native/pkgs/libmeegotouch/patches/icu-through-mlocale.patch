@@ -1,0 +1,40 @@
+diff -ru a/configure b/configure
+--- a/configure	2026-12-24 17:48:10.334055294 +0200
++++ b/configure	2026-12-24 17:48:10.334151529 +0200
+@@ -401,9 +401,9 @@
+ 
+ # Test for ICU
+ if [ "$CFG_ICU" != "no" ]; then
+-    which icu-config > /dev/null
++    which pkg-config > /dev/null
+     if [ $? -eq 0 ]; then
+-        icu-config --exists
++        pkg-config --exists icu-i18n
+         if [ $? -eq 0 ]; then
+             HAVE_ICU=yes
+         fi
+diff -ru a/src/common_top.pri b/src/common_top.pri
+--- a/src/common_top.pri	2026-12-24 17:48:10.336503532 +0200
++++ b/src/common_top.pri	2026-12-24 17:48:10.336574493 +0200
+@@ -86,7 +86,8 @@
+     PKGCONFIG += xcomposite
+ }
+ 
+-contains(DEFINES, HAVE_ICU) {
++# With libmlocale only its proxies are compiled, nothing here calls ICU.
++contains(DEFINES, HAVE_ICU):!contains(DEFINES, HAVE_LIBMLOCALE) {
+     LIBS += -licui18n -licuuc -licudata
+ }
+ 
+diff -ru a/src/src.pro b/src/src.pro
+--- a/src/src.pro	2026-12-24 17:48:10.338772761 +0200
++++ b/src/src.pro	2026-12-24 17:48:10.338850301 +0200
+@@ -12,7 +12,7 @@
+ 
+ include(../mkspecs/common.pri)
+ 
+-contains(DEFINES, HAVE_ICU) {
++contains(DEFINES, HAVE_ICU):!contains(DEFINES, HAVE_LIBMLOCALE) {
+     # only install data files if we do not use the ones from libmlocale
+     !contains(DEFINES, HAVE_LIBMLOCALE) {
+         SUBDIRS += icu-extradata

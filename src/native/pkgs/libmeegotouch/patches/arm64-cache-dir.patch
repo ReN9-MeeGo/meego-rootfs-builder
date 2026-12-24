@@ -1,0 +1,13 @@
+diff -ru a/mkspecs/features/meegotouch_defines.prf.in b/mkspecs/features/meegotouch_defines.prf.in
+--- a/mkspecs/features/meegotouch_defines.prf.in	2026-12-24 16:19:46.205345448 +0200
++++ b/mkspecs/features/meegotouch_defines.prf.in	2026-12-24 16:19:46.205493282 +0200
+@@ -67,7 +67,8 @@
+ 
+     M_IM_TOOLBARS_DIR = $$M_INSTALL_DATA/meegotouch/imtoolbars
+ 
+-    M_CACHE_DIR = $$M_INSTALL_LOCALSTATE/cache/meegotouch
++    # The CSS cache dumps raw structs, so armhf and arm64 cannot share one.
++    M_CACHE_DIR = $$M_INSTALL_LOCALSTATE/cache/meegotouch-arm64
+ }
+ 
+ mac {

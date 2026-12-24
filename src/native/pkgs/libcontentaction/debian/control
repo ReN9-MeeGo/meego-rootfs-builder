@@ -1,0 +1,20 @@
+Source: libcontentaction
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libmeegotouch-qt48-dev, libglib2.0-dev
+
+Package: libcontentaction0-qt48
+Architecture: arm64
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}, desktop-file-utils
+Recommends: libcontentaction-data
+Description: Library for associating content with actions (Qt 4.8 build)
+
+Package: libcontentaction-qt48-dev
+Architecture: arm64
+Multi-Arch: same
+Section: libdevel
+Depends: libcontentaction0-qt48 (= ${binary:Version}), libqt4-meego-dev, ${misc:Depends}
+Description: Library for associating content with actions, development files (Qt 4.8 build)

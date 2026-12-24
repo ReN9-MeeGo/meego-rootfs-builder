@@ -1,0 +1,23 @@
+diff -ru a/projects.pro b/projects.pro
+--- a/projects.pro	2026-12-24 16:21:36.769668666 +0200
++++ b/projects.pro	2026-12-24 16:21:36.769775570 +0200
+@@ -10,7 +10,6 @@
+ 
+ addSubDirs(src)
+ addSubDirs(themes)
+-addSubDirs(tests)
+ 
+ QMAKE_CLEAN += \
+     build-stamp \
+diff -ru a/src/libmeegotouchhome/libmeegotouchhome.pro b/src/libmeegotouchhome/libmeegotouchhome.pro
+--- a/src/libmeegotouchhome/libmeegotouchhome.pro	2026-12-24 16:21:36.766538142 +0200
++++ b/src/libmeegotouchhome/libmeegotouchhome.pro	2026-12-24 16:21:36.766667222 +0200
+@@ -29,7 +29,7 @@
+ # Input
+ headers.path += /usr/include/$$TARGET
+ headers.files += $$INSTALL_HEADERS
+-target.path += /usr/lib
++target.path += $$M_INSTALL_LIBS
+ INSTALLS += target \
+     headers
+ 

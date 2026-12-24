@@ -1,0 +1,90 @@
+diff -ru a/src/mcharsetdetector.cpp b/src/mcharsetdetector.cpp
+--- a/src/mcharsetdetector.cpp	2012-02-14 16:41:28.000000000 +0200
++++ b/src/mcharsetdetector.cpp	2026-12-24 16:07:56.277231520 +0200
+@@ -668,7 +668,7 @@
+         const UChar *uc;
+         while ((uc = uenum_unext(en, &len, &(d->_status))) != NULL) {
+             if(uc && !hasError())
+-                allDetectableCharsetsICU << QString::fromUtf16(uc, len);
++                allDetectableCharsetsICU << QString::fromUtf16(reinterpret_cast<const ushort *>(uc), len);
+         }
+     }
+     uenum_close(en);
+diff -ru a/src/mlocale.cpp b/src/mlocale.cpp
+--- a/src/mlocale.cpp	2012-02-14 16:41:28.000000000 +0200
++++ b/src/mlocale.cpp	2026-12-24 16:07:56.280051924 +0200
+@@ -3633,7 +3633,7 @@
+         ures_close(res);
+         if (U_SUCCESS(status)) {
+             // found country endonym, return it:
+-            return QString::fromUtf16(val, len);
++            return QString::fromUtf16(reinterpret_cast<const ushort *>(val), len);
+         }
+     } while (d->truncateLocaleName(&resourceBundleLocaleName));
+     // no country endonym found and there are no other resource
+@@ -3691,7 +3691,7 @@
+         ures_close(res);
+         if (U_SUCCESS(status)) {
+             // found numbering system, return it:
+-            return QString::fromUtf16(val, len);
++            return QString::fromUtf16(reinterpret_cast<const ushort *>(val), len);
+         }
+     } while (truncateLocaleName(&resourceBundleLocaleName));
+     // no numbering system found and there are no other resource
+@@ -3780,7 +3780,7 @@
+         ures_close(res);
+         if (U_SUCCESS(status)) {
+             // found decimal point, return it:
+-            return QString::fromUtf16(val, len);
++            return QString::fromUtf16(reinterpret_cast<const ushort *>(val), len);
+         }
+     } while (d->truncateLocaleName(&resourceBundleLocaleName));
+     // no decimal point found and there are no other resource
+@@ -3884,7 +3884,7 @@
+         return exemplarCharactersIndex;
+     }
+ 
+-    charStr = QString::fromUtf16(val, len);
++    charStr = QString::fromUtf16(reinterpret_cast<const ushort *>(val), len);
+     ures_close(res);
+     charStr.remove('[');
+     charStr.remove(']');
+@@ -4004,7 +4004,7 @@
+ 
+     while (NULL != (val = ures_getNextString(res, &len, NULL, &status))) {
+         if (U_SUCCESS(status))
+-            scripts << QString::fromUtf16(val, len);
++            scripts << QString::fromUtf16(reinterpret_cast<const ushort *>(val), len);
+     }
+     ures_close(res);
+     if (scripts.isEmpty())
+@@ -4327,7 +4327,7 @@
+     const UChar *v;
+     v = ures_getNextString(res, &len, NULL, &status);
+     if(v && U_SUCCESS(status))
+-        ret = QString::fromUtf16(v, len);
++        ret = QString::fromUtf16(reinterpret_cast<const ushort *>(v), len);
+ 
+     ures_close(res);
+ 
+@@ -4382,7 +4382,7 @@
+             if (U_SUCCESS(status)) {
+                 // found language endonym, return it:
+                 ures_close(res);
+-                return QString::fromUtf16(val, len);
++                return QString::fromUtf16(reinterpret_cast<const ushort *>(val), len);
+             }
+         } while (MLocalePrivate::truncateLocaleName(&keyLocaleName));
+         // no language endonym found in this resource bundle and there
+diff -ru a/src/micuconversions.cpp b/src/micuconversions.cpp
+--- a/src/micuconversions.cpp	2012-02-14 16:41:28.000000000 +0200
++++ b/src/micuconversions.cpp	2026-12-24 16:08:51.085334567 +0200
+@@ -30,7 +30,7 @@
+ 
+ icu::UnicodeString MIcuConversions::qStringToUnicodeString(const QString &sourceStr)
+ {
+-    return UnicodeString(static_cast<const UChar *>(sourceStr.utf16()));
++    return UnicodeString(reinterpret_cast<const UChar *>(sourceStr.utf16()));
+ }
+ 
+ QString MIcuConversions::unicodeStringToQString(const icu::UnicodeString &sourceStr)

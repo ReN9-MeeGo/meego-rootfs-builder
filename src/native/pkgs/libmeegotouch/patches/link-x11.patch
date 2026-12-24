@@ -1,0 +1,12 @@
+diff -ru a/imgcachegen/imgcachegen.pro b/imgcachegen/imgcachegen.pro
+--- a/imgcachegen/imgcachegen.pro	2026-12-24 16:24:53.732448915 +0200
++++ b/imgcachegen/imgcachegen.pro	2026-12-24 16:24:53.732509215 +0200
+@@ -1,5 +1,8 @@
+ include(../mkspecs/common.pri)
+ 
++# mimagedirectory.cpp calls Xlib directly
++LIBS += -lX11
++
+ INCLUDEPATH += ../src/include \
+                ../src/corelib/theme \
+                ../src/corelib/core

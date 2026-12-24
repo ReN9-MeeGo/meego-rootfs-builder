@@ -1,0 +1,33 @@
+diff -ru a/src/libmeegotouchhome/homeapplication.cpp b/src/libmeegotouchhome/homeapplication.cpp
+--- a/src/libmeegotouchhome/homeapplication.cpp	2011-09-13 14:23:54.000000000 +0300
++++ b/src/libmeegotouchhome/homeapplication.cpp	2026-12-24 16:21:36.821347774 +0200
+@@ -17,6 +17,7 @@
+ **
+ ****************************************************************************/
+ 
++#include <unistd.h>
+ #include <sys/types.h>
+ #include <signal.h>
+ #include <unistd.h>
+diff -ru a/src/libmeegotouchhome/mainwindow.cpp b/src/libmeegotouchhome/mainwindow.cpp
+--- a/src/libmeegotouchhome/mainwindow.cpp	2011-09-13 14:23:54.000000000 +0300
++++ b/src/libmeegotouchhome/mainwindow.cpp	2026-12-24 16:21:36.827001199 +0200
+@@ -17,6 +17,7 @@
+ **
+ ****************************************************************************/
+ 
++#include <unistd.h>
+ #include "mainwindow.h"
+ #include "mainwindowstyle.h"
+ #include "home.h"
+diff -ru a/src/libmeegotouchhome/switcher.cpp b/src/libmeegotouchhome/switcher.cpp
+--- a/src/libmeegotouchhome/switcher.cpp	2011-09-13 14:23:54.000000000 +0300
++++ b/src/libmeegotouchhome/switcher.cpp	2026-12-24 16:21:36.833331094 +0200
+@@ -16,6 +16,7 @@
+ ** of this file.
+ **
+ ****************************************************************************/
++#include <unistd.h>
+ #include <QX11Info>
+ #include <QEvent>
+ #include "switcher.h"

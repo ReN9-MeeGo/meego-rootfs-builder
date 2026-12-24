@@ -1,0 +1,59 @@
+diff -ru a/common/logging.cpp b/common/logging.cpp
+--- a/common/logging.cpp	2026-12-24 16:07:27.707885914 +0200
++++ b/common/logging.cpp	2026-12-24 16:07:27.739277091 +0200
+@@ -19,6 +19,8 @@
+  *
+  */
+ 
++#include <unistd.h>
++#include <sys/stat.h>
+ #include "logging.h"
+ #include <stdio.h>
+ #include <stdlib.h>
+diff -ru a/libcontextsubscriber/src/cdbreader.cpp b/libcontextsubscriber/src/cdbreader.cpp
+--- a/libcontextsubscriber/src/cdbreader.cpp	2026-12-24 16:07:27.678863118 +0200
++++ b/libcontextsubscriber/src/cdbreader.cpp	2026-12-24 16:07:27.740916127 +0200
+@@ -19,6 +19,8 @@
+  *
+  */
+ 
++#include <unistd.h>
++#include <sys/stat.h>
+ #include <stdlib.h>
+ #include <cdb.h>
+ #include <fcntl.h>
+diff -ru a/libcontextsubscriber/src/cdbwriter.cpp b/libcontextsubscriber/src/cdbwriter.cpp
+--- a/libcontextsubscriber/src/cdbwriter.cpp	2026-12-24 16:07:27.672118832 +0200
++++ b/libcontextsubscriber/src/cdbwriter.cpp	2026-12-24 16:07:27.741904488 +0200
+@@ -19,6 +19,8 @@
+  *
+  */
+ 
++#include <unistd.h>
++#include <sys/stat.h>
+ #include <cdb.h>
+ #include <fcntl.h>
+ #include <stdlib.h>
+diff -ru a/libcontextsubscriber/update-contextkit-providers/update-contextkit-providers.cpp b/libcontextsubscriber/update-contextkit-providers/update-contextkit-providers.cpp
+--- a/libcontextsubscriber/update-contextkit-providers/update-contextkit-providers.cpp	2026-12-24 16:07:27.666884663 +0200
++++ b/libcontextsubscriber/update-contextkit-providers/update-contextkit-providers.cpp	2026-12-24 16:07:27.743951150 +0200
+@@ -19,6 +19,8 @@
+  *
+  */
+ 
++#include <unistd.h>
++#include <sys/stat.h>
+ #include <QCoreApplication>
+ #include <QDir>
+ #include <stdlib.h>
+diff -ru a/libcontextsubscriber/src/contextproperty.cpp b/libcontextsubscriber/src/contextproperty.cpp
+--- a/libcontextsubscriber/src/contextproperty.cpp	2026-12-24 16:07:56.206702860 +0200
++++ b/libcontextsubscriber/src/contextproperty.cpp	2026-12-24 16:07:56.240255751 +0200
+@@ -96,6 +96,7 @@
+     availability, etc.) you should consult the \ref Introspection API.
+ */
+ 
++#include <unistd.h>
+ #include "contextproperty.h"
+ #include "propertyhandle.h"
+ #include "sconnect.h"

@@ -1,0 +1,5 @@
+qt4-meego (4.8.7+meego1) unstable; urgency=medium
+
+  * Package the cross-built Qt 4.8.7 tree.
+
+ -- MeeGo rootfs builder <root@localhost>  Thu, 24 Dec 2026 12:00:00 +0000

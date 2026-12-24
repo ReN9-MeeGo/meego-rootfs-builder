@@ -1,0 +1,16 @@
+diff -ru a/src/mcompositemanager.cpp b/src/mcompositemanager.cpp
+--- a/src/mcompositemanager.cpp	2026-12-24 16:19:46.228895466 +0200
++++ b/src/mcompositemanager.cpp	2026-12-24 16:19:46.229196848 +0200
+@@ -948,6 +948,12 @@
+ 
+ bool MCompositeManagerPrivate::possiblyUnredirectTopmostWindow()
+ {
++    // On kbase/Panfrost re-redirecting gives a zero-filled pixmap, so the
++    // minimize animation shows black. Keep everything composited instead.
++    static const bool no_unredirect =
++        !qgetenv("MCOMPOSITOR_NO_UNREDIRECT").isEmpty();
++    if (no_unredirect)
++        return false;
+     if (watch->keep_black || (splash && !device_state->displayOff()))
+         return false;
+     static const QRegion fs_r(0, 0,

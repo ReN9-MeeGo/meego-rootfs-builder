@@ -1,0 +1,12 @@
+diff -ru a/decorators/mdecorator/mdecorator.pro b/decorators/mdecorator/mdecorator.pro
+--- a/decorators/mdecorator/mdecorator.pro	2026-12-24 17:48:10.348013606 +0200
++++ b/decorators/mdecorator/mdecorator.pro	2026-12-24 17:48:10.348108571 +0200
+@@ -5,7 +5,7 @@
+ CONFIG += meegotouch release
+ QT += opengl dbus
+ 
+-LIBS += ../libdecorator/libdecorator.so
++LIBS += ../libdecorator/libdecorator.so -lX11 -lXfixes
+ 
+ SOURCES += main.cpp mdecoratorwindow.cpp
+ HEADERS += mdecoratorwindow.h

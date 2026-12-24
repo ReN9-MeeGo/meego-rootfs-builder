@@ -1,0 +1,30 @@
+Source: qt4-meego
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+
+Package: libqt4-meego
+Architecture: arm64
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Qt 4.8.7 with GLES2 and the MeeGo graphics system
+ Native build that sits next to the armhf Harmattan Qt 4.7, which lives in
+ /usr/lib. qreal is double here.
+
+Package: libqt4-meego-dev
+Architecture: arm64
+Multi-Arch: same
+Section: libdevel
+Depends: libqt4-meego (= ${binary:Version}), ${shlibs:Depends}, ${misc:Depends},
+ libgles-dev, libegl-dev, libx11-dev
+Description: Qt 4.8.7 for MeeGo, headers and D-Bus code generators
+
+Package: qt4-meego-cross-tools
+Architecture: all
+Multi-Arch: foreign
+Section: devel
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Qt 4.8.7 qmake, moc, uic, rcc and lrelease for cross-building arm64
+ The binaries are x86-64; the package is "all" so an arm64 build produces it.

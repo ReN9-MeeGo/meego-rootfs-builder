@@ -1,0 +1,132 @@
+diff -ru a/mthemedaemon/mthemedaemonserver.cpp b/mthemedaemon/mthemedaemonserver.cpp
+--- a/mthemedaemon/mthemedaemonserver.cpp	2012-03-19 14:56:11.000000000 +0200
++++ b/mthemedaemon/mthemedaemonserver.cpp	2026-12-24 16:13:56.636960784 +0200
+@@ -17,6 +17,7 @@
+ **
+ ****************************************************************************/
+ 
++#include <unistd.h>
+ #include <sys/types.h>
+ #include <sys/socket.h>
+ 
+diff -ru a/src/corelib/core/mapplication.cpp b/src/corelib/core/mapplication.cpp
+--- a/src/corelib/core/mapplication.cpp	2012-03-19 14:56:11.000000000 +0200
++++ b/src/corelib/core/mapplication.cpp	2026-12-24 16:13:56.640859861 +0200
+@@ -17,6 +17,7 @@
+ **
+ ****************************************************************************/
+ 
++#include <unistd.h>
+ #include <qglobal.h>
+ #include <cstdlib>
+ #include <QCoreApplication>
+diff -ru a/src/corelib/core/mapplicationifadaptor.cpp b/src/corelib/core/mapplicationifadaptor.cpp
+--- a/src/corelib/core/mapplicationifadaptor.cpp	2012-03-19 14:56:11.000000000 +0200
++++ b/src/corelib/core/mapplicationifadaptor.cpp	2026-12-24 16:13:56.643901019 +0200
+@@ -17,6 +17,7 @@
+ **
+ ****************************************************************************/
+ 
++#include <unistd.h>
+ #include "mapplicationifadaptor.h"
+ #include <QtCore/QMetaObject>
+ #include <QtCore/QByteArray>
+diff -ru a/src/corelib/core/mapplicationifproxy.cpp b/src/corelib/core/mapplicationifproxy.cpp
+--- a/src/corelib/core/mapplicationifproxy.cpp	2012-03-19 14:56:11.000000000 +0200
++++ b/src/corelib/core/mapplicationifproxy.cpp	2026-12-24 16:13:56.647846250 +0200
+@@ -19,6 +19,7 @@
+ 
+ // Command line was: qdbusxml2cpp -c MApplicationIfProxy -p mapplicationifproxy.h:mapplicationifproxy.cpp com.nokia.MApplicationIf.xml
+ 
++#include <unistd.h>
+ #include "mapplicationifproxy.h"
+ 
+ MApplicationIfProxy::MApplicationIfProxy(const QString &service, QObject *parent) :
+diff -ru a/src/corelib/core/mapplicationservice.cpp b/src/corelib/core/mapplicationservice.cpp
+--- a/src/corelib/core/mapplicationservice.cpp	2012-03-19 14:56:11.000000000 +0200
++++ b/src/corelib/core/mapplicationservice.cpp	2026-12-24 16:13:56.651338500 +0200
+@@ -17,6 +17,7 @@
+ **
+ ****************************************************************************/
+ 
++#include <unistd.h>
+ #include "mapplication.h"
+ #include "mapplicationservice.h"
+ #include "mapplicationservice_p.h"
+diff -ru a/src/corelib/core/mapplicationservice_p.cpp b/src/corelib/core/mapplicationservice_p.cpp
+--- a/src/corelib/core/mapplicationservice_p.cpp	2012-03-19 14:56:11.000000000 +0200
++++ b/src/corelib/core/mapplicationservice_p.cpp	2026-12-24 16:13:56.654909881 +0200
+@@ -17,6 +17,7 @@
+ **
+ ****************************************************************************/
+ 
++#include <unistd.h>
+ #include <QProcess>
+ #include <QStringList>
+ #include <QDBusConnection>
+diff -ru a/src/corelib/core/mdebug.cpp b/src/corelib/core/mdebug.cpp
+--- a/src/corelib/core/mdebug.cpp	2012-03-19 14:56:11.000000000 +0200
++++ b/src/corelib/core/mdebug.cpp	2026-12-24 16:13:56.658367960 +0200
+@@ -17,6 +17,7 @@
+ **
+ ****************************************************************************/
+ 
++#include <unistd.h>
+ #include "mdebug.h"
+ #include "mwidgetcontroller.h"
+ #include <QGraphicsGridLayout>
+diff -ru a/src/corelib/core/mshareddata.cpp b/src/corelib/core/mshareddata.cpp
+--- a/src/corelib/core/mshareddata.cpp	2012-03-19 14:56:11.000000000 +0200
++++ b/src/corelib/core/mshareddata.cpp	2026-12-24 16:13:56.661962675 +0200
+@@ -17,6 +17,7 @@
+ **
+ ****************************************************************************/
+ 
++#include <unistd.h>
+ #include <QSharedMemory>
+ #include <QDebug>
+ 
+diff -ru a/src/corelib/core/msyslogclient.cpp b/src/corelib/core/msyslogclient.cpp
+--- a/src/corelib/core/msyslogclient.cpp	2012-03-19 14:56:11.000000000 +0200
++++ b/src/corelib/core/msyslogclient.cpp	2026-12-24 16:13:56.665520514 +0200
+@@ -17,6 +17,7 @@
+ **
+ ****************************************************************************/
+ 
++#include <unistd.h>
+ #include <QApplication>
+ #include <QLocalSocket>
+ #include <QUdpSocket>
+diff -ru a/src/corelib/core/msystemdirectories.cpp b/src/corelib/core/msystemdirectories.cpp
+--- a/src/corelib/core/msystemdirectories.cpp	2012-03-19 14:56:11.000000000 +0200
++++ b/src/corelib/core/msystemdirectories.cpp	2026-12-24 16:13:56.668939649 +0200
+@@ -17,6 +17,7 @@
+ **
+ ****************************************************************************/
+ 
++#include <unistd.h>
+ #include "msystemdirectories.h"
+ #include "qdebug.h"
+ 
+diff -ru a/src/corelib/scene/mscene.cpp b/src/corelib/scene/mscene.cpp
+--- a/src/corelib/scene/mscene.cpp	2012-03-19 14:56:11.000000000 +0200
++++ b/src/corelib/scene/mscene.cpp	2026-12-24 16:13:56.672528205 +0200
+@@ -17,6 +17,7 @@
+ **
+ ****************************************************************************/
+ 
++#include <unistd.h>
+ #include <QList>
+ #include <QGraphicsItem>
+ #include <QGraphicsWidget>
+diff -ru a/src/extensions/mashup/appletcommunication/mappletclient.cpp b/src/extensions/mashup/appletcommunication/mappletclient.cpp
+--- a/src/extensions/mashup/appletcommunication/mappletclient.cpp	2012-03-19 14:56:11.000000000 +0200
++++ b/src/extensions/mashup/appletcommunication/mappletclient.cpp	2026-12-24 16:13:56.676202663 +0200
+@@ -17,6 +17,7 @@
+ **
+ ****************************************************************************/
+ 
++#include <unistd.h>
+ #include "mappletclient.h"
+ #include <MDebug>
+ 

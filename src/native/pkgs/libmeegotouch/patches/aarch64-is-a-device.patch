@@ -1,0 +1,102 @@
+diff -ru a/mkspecs/features/meegotouch_mmoc.prf b/mkspecs/features/meegotouch_mmoc.prf
+--- a/mkspecs/features/meegotouch_mmoc.prf	2012-03-19 14:56:11.000000000 +0200
++++ b/mkspecs/features/meegotouch_mmoc.prf	2026-12-24 16:10:21.584055847 +0200
+@@ -6,7 +6,7 @@
+ 
+     contains(DEFINES, BUILD_M) {
+         win32 {
+-            equals(QT_ARCH, arm) | equals(QT_ARCH, armv6) {
++            equals(QT_ARCH, arm) | equals(QT_ARCH, armv6) | equals(QT_ARCH, aarch64) {
+                 M_MMOC_EXECUTABLE = perl.exe $$M_SOURCE_TREE/mmoc/mmoc.pl
+             } else {
+                 debug {
+@@ -16,7 +16,7 @@
+ 	        }
+             }
+         } else {
+-            equals(QT_ARCH, arm) | equals(QT_ARCH, armv6) {
++            equals(QT_ARCH, arm) | equals(QT_ARCH, armv6) | equals(QT_ARCH, aarch64) {
+                 M_MMOC_EXECUTABLE = perl $$M_SOURCE_TREE/mmoc/mmoc.pl
+             } else {
+                 M_MMOC_EXECUTABLE = $$M_BUILD_TREE/mmoc/mmoc
+@@ -26,7 +26,7 @@
+         win32 {
+             M_MMOC_EXECUTABLE = perl.exe $$M_SOURCE_TREE/mmoc/mmoc.pl
+         } else {
+-            equals(QT_ARCH, arm) | equals(QT_ARCH, armv6) {
++            equals(QT_ARCH, arm) | equals(QT_ARCH, armv6) | equals(QT_ARCH, aarch64) {
+                 M_MMOC_EXECUTABLE = mmoc.pl
+             } else {
+                 M_MMOC_EXECUTABLE = mmoc
+diff -ru a/mthemedaemon/main.cpp b/mthemedaemon/main.cpp
+--- a/mthemedaemon/main.cpp	2012-03-19 14:56:11.000000000 +0200
++++ b/mthemedaemon/main.cpp	2026-12-24 16:10:21.581800005 +0200
+@@ -85,7 +85,7 @@
+     if (argLevel == "critical")
+         return QtCriticalMsg;
+ 
+-#ifdef __arm__
++#if defined(__arm__) || defined(__aarch64__)
+     return QtCriticalMsg;
+ #else
+     return QtWarningMsg;
+diff -ru a/src/corelib/core/mcomponentdata.cpp b/src/corelib/core/mcomponentdata.cpp
+--- a/src/corelib/core/mcomponentdata.cpp	2012-03-19 14:56:11.000000000 +0200
++++ b/src/corelib/core/mcomponentdata.cpp	2026-12-24 16:10:21.582517420 +0200
+@@ -51,7 +51,7 @@
+ #include "mapplicationwindow.h"
+ #include "mtapandholdrecognizer.h"
+ 
+-#ifdef __arm__
++#if defined(__arm__) || defined(__aarch64__)
+     #include <mpanrecognizertouch.h>
+ #else
+     #include <mpanrecognizer.h>
+@@ -81,7 +81,7 @@
+     bool g_has_debug_whitelist(false);
+     bool g_has_debug_blacklist(false);
+     bool g_show_performance_messages(false);
+-#ifdef __arm__
++#if defined(__arm__) || defined(__aarch64__)
+     QtMsgType g_debug_level(QtCriticalMsg);
+ #else
+     QtMsgType g_debug_level(QtWarningMsg);
+@@ -201,7 +201,7 @@
+     showStyleNames(false),
+     showFps(false),
+     logFps(false),
+-#ifdef __arm__
++#if defined(__arm__) || defined(__aarch64__)
+     showCursor(false),
+ #else
+     showCursor(true),
+@@ -473,7 +473,7 @@
+                      q_ptr, SLOT(_q_updateDebugOptionsFromGConfValues()));
+ #endif
+ 
+-#ifdef __arm__
++#if defined(__arm__) || defined(__aarch64__)
+     MTheme::ThemeService themeService = MTheme::RemoteTheme;
+ #elif defined Q_OS_WIN
+     MTheme::ThemeService themeService = MTheme::LocalTheme;
+@@ -1420,7 +1420,7 @@
+         // (which uses QMouseEvents).
+         // A better way to do it would be using QSystemDeviceInfo::inputMethodType(),
+         // but it's not worth bringing up this dependency just for this if{}else{} here.
+-#ifdef __arm__
++#if defined(__arm__) || defined(__aarch64__)
+         QGestureRecognizer::registerRecognizer(new MPanRecognizerTouch);
+ #else
+         QGestureRecognizer::registerRecognizer(new MPanRecognizer());
+diff -ru a/src/predeps.pri b/src/predeps.pri
+--- a/src/predeps.pri	2012-03-19 14:56:11.000000000 +0200
++++ b/src/predeps.pri	2026-12-24 16:10:21.584123121 +0200
+@@ -21,7 +21,7 @@
+ win32 {
+     M_MMOC_EXECUTABLE = perl.exe $$M_SOURCE_TREE/mmoc/mmoc.pl
+ } else {
+-    equals(QT_ARCH, arm) | equals(QT_ARCH, armv6) {
++    equals(QT_ARCH, arm) | equals(QT_ARCH, armv6) | equals(QT_ARCH, aarch64) {
+         M_MMOC_EXECUTABLE = perl $$M_SOURCE_TREE/mmoc/mmoc.pl
+     } else {
+         M_MMOC_EXECUTABLE = $$M_BUILD_TREE/mmoc/mmoc

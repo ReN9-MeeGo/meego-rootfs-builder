@@ -1,0 +1,66 @@
+diff -ru a/src/mtexturepixmapitem_p.cpp b/src/mtexturepixmapitem_p.cpp
+--- a/src/mtexturepixmapitem_p.cpp	2026-12-24 16:19:46.222827462 +0200
++++ b/src/mtexturepixmapitem_p.cpp	2026-12-24 16:19:46.222931642 +0200
+@@ -62,15 +62,15 @@
+         : QGLShaderProgram(context, parent)
+     {
+         texture = -1;
++        haveWorldMatrix = false;
+         opacity = -1;
+         blurstep = -1;
+     }
+     void setWorldMatrix(GLfloat m[4][4]) {
+-        static bool init = true;
+-        if (init || memcmp(m, worldMatrix, sizeof(worldMatrix))) {
++        if (!haveWorldMatrix || memcmp(m, worldMatrix, sizeof(worldMatrix))) {
+             setUniformValue("matWorld", m);
+             memcpy(worldMatrix, m, sizeof(worldMatrix));
+-            init = false;
++            haveWorldMatrix = true;
+         }
+     }
+ 
+@@ -95,14 +95,13 @@
+     }
+ 
+ private:
+-    // static because this is set in the shared vertex shader
+-    static GLfloat worldMatrix[4][4];
++    // Uniforms belong to the program, even if the vertex shader is shared.
++    GLfloat worldMatrix[4][4];
++    bool haveWorldMatrix;
+     GLfloat opacity, blurstep;
+     GLuint texture;
+ };
+ 
+-GLfloat MShaderProgram::worldMatrix[4][4];
+-
+ // OpenGL ES 2.0 / OpenGL 2.0 - compatible texture painter
+ class MGLResourceManager: public QObject
+ {
+@@ -187,6 +186,17 @@
+             shader[i]->bind();
+             shader[i]->setUniformValue("matProj", projMatrix);
+         }
++        foreach (MShaderProgram *p, customShadersById)
++            setProjection(p);
++    }
++
++    void setProjection(MShaderProgram *p)
++    {
++        GLint prev = 0;
++        glGetIntegerv(GL_CURRENT_PROGRAM, &prev);
++        p->bind();
++        p->setUniformValue("matProj", projMatrix);
++        glUseProgram(prev);
+     }
+ 
+     void updateVertices(const QTransform &t) 
+@@ -249,6 +259,7 @@
+         if (p->link()) {
+             customShadersByCode[code] = p;
+             customShadersById[p->programId()] = p;
++            setProjection(p);
+             return p->programId();
+         } 
+        

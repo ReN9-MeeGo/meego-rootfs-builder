@@ -1,0 +1,9 @@
+usr/bin/mthemedaemon
+usr/bin/mservicemapper
+usr/share/dbus-1/services/com.nokia.mservicefw.service
+usr/share/meegotouch/shaders
+usr/share/meegotouch/targets
+etc/meegotouch/themedaemonpriorities.conf
+usr/lib/aarch64-linux-gnu/meegotouch/applets/mappletrunner
+usr/lib/aarch64-linux-gnu/meegotouch/applicationextensions/mapplicationextensionrunner
+usr/share/l10n

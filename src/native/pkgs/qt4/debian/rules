@@ -1,0 +1,28 @@
+#!/usr/bin/make -f
+# Splits the tree that src/qt4/build-forky.sh staged (mounted at /qt4).
+ML := usr/lib/aarch64-linux-gnu
+RT := debian/libqt4-meego
+DEV := debian/libqt4-meego-dev
+TOOLS := debian/qt4-meego-cross-tools
+
+%:
+	dh $@
+
+override_dh_auto_install:
+	mkdir -p $(RT)/$(ML)/qt4 $(DEV)/$(ML)/qt4/bin $(DEV)/usr/include $(DEV)/usr/share/qt4 $(TOOLS)/$(ML)/qt4/bin
+	cp -a /qt4/$(ML)/*.so.* $(RT)/$(ML)/
+	cp -a /qt4/$(ML)/qt4/plugins /qt4/$(ML)/qt4/imports $(RT)/$(ML)/qt4/
+	cp -a /qt4/$(ML)/*.so /qt4/$(ML)/*.a /qt4/$(ML)/*.prl /qt4/$(ML)/pkgconfig $(DEV)/$(ML)/
+	cp -a /qt4/usr/include/qt4 $(DEV)/usr/include/
+	cp -a /qt4/usr/share/qt4/mkspecs $(DEV)/usr/share/qt4/
+	cp -a $(addprefix /qt4/$(ML)/qt4/bin/,qdbus qdbuscpp2xml qdbusxml2cpp lupdate lconvert) $(DEV)/$(ML)/qt4/bin/
+	cp -a $(addprefix /qt4/$(ML)/qt4/bin/,qmake moc uic rcc lrelease) $(TOOLS)/$(ML)/qt4/bin/
+
+# The amd64 tools and the arm64 plugins cannot share one strip/shlibdeps run.
+override_dh_strip:
+	dh_strip -plibqt4-meego -plibqt4-meego-dev --no-automatic-dbgsym
+	strip $(TOOLS)/$(ML)/qt4/bin/*
+
+override_dh_shlibdeps:
+	dh_shlibdeps -plibqt4-meego -plibqt4-meego-dev -- --ignore-missing-info
+	echo 'shlibs:Depends=libc6, libstdc++6, zlib1g' >> debian/qt4-meego-cross-tools.substvars

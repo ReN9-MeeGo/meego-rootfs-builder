@@ -1,0 +1,8 @@
+FROM localhost/qt4-cross-forky
+# External build deps are baked in; build.sh only adds our own debs.
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+      debhelper dh-autoreconf fakeroot git python3 xsltproc libxml2-utils file qemu-user apt-utils intltool \
+      docbook-xsl gtk-doc-tools gobject-introspection dh-python libglib2.0-dev-bin dbus doxygen \
+      libicu-dev:arm64 libcdb-dev:arm64 libxdamage-dev:arm64 libxcomposite-dev:arm64 \
+      libxcb-render0-dev:arm64 libxcb-shape0-dev:arm64 libx11-xcb-dev:arm64 \
+      libdbus-glib-1-dev:arm64 libpolkit-gobject-1-dev:arm64 libldap2-dev:arm64 libxml2-dev:arm64 >/dev/null

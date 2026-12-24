@@ -1,0 +1,17 @@
+#!/usr/bin/make -f
+%:
+	dh $@ --without autoreconf
+
+override_dh_auto_configure:
+	mkdir -p obj && cd obj && qmake ../debian/contentaction.pro
+	sed -e 's,@prefix@,/usr,;s,@exec_prefix@,/usr,;s,@libdir@,/usr/lib/aarch64-linux-gnu,;s,@includedir@,/usr/include,;s,@VERSION@,0.1.73,' \
+		contentaction-0.1.pc.in > obj/contentaction-0.1.pc
+
+override_dh_auto_build:
+	$(MAKE) -C obj -j$(JOBS)
+
+override_dh_auto_install:
+	$(MAKE) -C obj install INSTALL_ROOT=$(CURDIR)/debian/tmp
+	install -D -m644 -t debian/tmp/usr/lib/aarch64-linux-gnu/pkgconfig obj/contentaction-0.1.pc
+
+override_dh_auto_clean:

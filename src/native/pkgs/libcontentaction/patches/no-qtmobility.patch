@@ -1,0 +1,26 @@
+diff -ru a/src/config.cpp b/src/config.cpp
+--- a/src/config.cpp	2026-12-24 16:21:36.757354753 +0200
++++ b/src/config.cpp	2026-12-24 16:21:36.757489455 +0200
+@@ -27,9 +27,6 @@
+ #include <QDir>
+ #include <QStringList>
+ #include <QMultiHash>
+-#include <QSystemDeviceInfo>
+-
+-QTM_USE_NAMESPACE
+ 
+ const QString ContentAction::HighlighterMimeClass("x-maemo-highlight/");
+ 
+@@ -256,9 +253,9 @@
+     static QString model;
+ 
+     if (!initialized) {
+-        QSystemDeviceInfo sid;
+-        manufacturer = sid.manufacturer();
+-        model = sid.model();
++        // Only used to find photos taken by this phone; saves QtMobility.
++        manufacturer = QString::fromLocal8Bit(qgetenv("MEEGO_MANUFACTURER"));
++        model = QString::fromLocal8Bit(qgetenv("MEEGO_MODEL"));
+         initialized = true;
+     }
+     

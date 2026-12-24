@@ -1,0 +1,19 @@
+Source: libmlocale
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), libqt4-meego-dev, qt4-meego-cross-tools, libicu-dev, libx11-dev
+
+Package: libmlocale0-qt48
+Architecture: arm64
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: MeeGo Touch locale library (Qt 4.8 build)
+
+Package: libmlocale-qt48-dev
+Architecture: arm64
+Multi-Arch: same
+Section: libdevel
+Depends: libmlocale0-qt48 (= ${binary:Version}), libqt4-meego-dev, libicu-dev, ${misc:Depends}
+Description: MeeGo Touch locale library, development files (Qt 4.8 build)

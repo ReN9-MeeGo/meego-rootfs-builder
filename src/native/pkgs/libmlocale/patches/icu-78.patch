@@ -1,0 +1,30 @@
+diff --git a/configure b/configure
+index 8e7d083..844be6d 100755
+--- a/configure
++++ b/configure
+@@ -291,9 +291,9 @@ fi
+ 
+ # Test for ICU
+ if [ "$CFG_ICU" != "no" ]; then
+-    which icu-config > /dev/null
++    which pkg-config > /dev/null
+     if [ $? -eq 0 ]; then
+-        icu-config --exists
++        pkg-config --exists icu-i18n
+         if [ $? -eq 0 ]; then
+             HAVE_ICU=yes
+         fi
+diff --git a/src/common_top.pri b/src/common_top.pri
+index 2a894f1..b2eedc5 100644
+--- a/src/common_top.pri
++++ b/src/common_top.pri
+@@ -62,6 +62,9 @@ contains(M_BUILD_FEATURES, testable) {
+ ## Dependencies
+ 
+ contains(DEFINES, HAVE_ICU) {
++    # ICU's C++ headers need C++17; Qt 4 still uses "register".
++    QMAKE_CXXFLAGS += -std=gnu++17 -Dregister= -Wno-deprecated-declarations
++    DEFINES += U_USING_ICU_NAMESPACE=1
+     LIBS += -licui18n -licuuc -licudata
+ }
+ 

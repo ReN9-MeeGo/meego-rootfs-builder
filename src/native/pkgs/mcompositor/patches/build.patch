@@ -1,0 +1,58 @@
+diff -ru a/decorators/libdecorator/libdecorator.pro b/decorators/libdecorator/libdecorator.pro
+--- a/decorators/libdecorator/libdecorator.pro	2026-12-24 16:19:46.239111985 +0200
++++ b/decorators/libdecorator/libdecorator.pro	2026-12-24 16:19:46.239203741 +0200
+@@ -18,7 +18,7 @@
+ dbusiface.path = $${publicHeaders.path}
+ dbusiface.CONFIG += no_check_exist
+ INSTALLS += publicHeaders dbusiface
+-target.path = /usr/lib
++target.path = $$M_INSTALL_LIBS
+ INSTALLS += target
+ QMAKE_EXTRA_TARGETS += check
+ check.depends = $$TARGET
+diff -ru a/mcompositor/main.cpp b/mcompositor/main.cpp
+--- a/mcompositor/main.cpp	2026-12-24 16:19:46.241469199 +0200
++++ b/mcompositor/main.cpp	2026-12-24 16:19:46.241548540 +0200
+@@ -23,7 +23,7 @@
+ #include "mcompositemanager.h"
+ 
+ // @plugindir ?
+-#define PLUGINDIR "/usr/lib/mcompositor"
++#define PLUGINDIR "/usr/lib/aarch64-linux-gnu/mcompositor"
+ 
+ int main(int argc, char *argv[])
+ {
+diff -ru a/mcompositor.pro b/mcompositor.pro
+--- a/mcompositor.pro	2026-12-24 16:19:46.243806687 +0200
++++ b/mcompositor.pro	2026-12-24 16:19:46.243887615 +0200
+@@ -1,6 +1,5 @@
+ TEMPLATE = subdirs
+ SUBDIRS  = src mcompositor mdecorator libdecorator translations
+-SUBDIRS += tests appinterface_test unittests
+ 
+ NODOCS:{
+   message("Not building the documentation for this package")
+diff -ru a/src/mcompatoms_p.h b/src/mcompatoms_p.h
+--- a/src/mcompatoms_p.h	2026-12-24 16:19:46.234277605 +0200
++++ b/src/mcompatoms_p.h	2026-12-24 16:19:46.234371493 +0200
+@@ -143,7 +143,7 @@
+         struct __attribute__((packed)) {
+             Atom ctype, panel, alpha_mode, graphics_alpha, video_alpha;
+         };
+-        Atom atoms[];
++        Atom atoms[5];
+     } randr;
+ };
+ 
+diff -ru a/src/src.pro b/src/src.pro
+--- a/src/src.pro	2026-12-24 16:19:46.236786297 +0200
++++ b/src/src.pro	2026-12-24 16:19:46.236868713 +0200
+@@ -90,7 +90,7 @@
+ publicHeaders.path = $$M_INSTALL_HEADERS/mcompositor
+ INSTALLS += publicHeaders
+ 
+-target.path += /usr/lib
++target.path += $$M_INSTALL_LIBS
+ INSTALLS += target 
+ 
+ contextkitXml.files = org.maemo.mcompositor.context

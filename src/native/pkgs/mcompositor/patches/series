@@ -1,0 +1,5 @@
+lp64-x11-properties.patch
+shader-uniforms-per-program.patch
+no-unredirect-switch.patch
+build.patch
+link-x11.patch

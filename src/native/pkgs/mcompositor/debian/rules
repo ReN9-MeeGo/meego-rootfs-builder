@@ -1,0 +1,17 @@
+#!/usr/bin/make -f
+%:
+	dh $@ --without autoreconf
+
+override_dh_auto_configure:
+	qmake -r TESTABILITY=on REMOTE_CONTROL=off CONFIG+=NODOCS
+
+override_dh_auto_build:
+	$(MAKE) -j$(JOBS)
+
+override_dh_auto_install:
+	$(MAKE) install INSTALL_ROOT=$(CURDIR)/debian/tmp
+
+override_dh_auto_clean:
+
+override_dh_missing:
+	dh_missing --list-missing

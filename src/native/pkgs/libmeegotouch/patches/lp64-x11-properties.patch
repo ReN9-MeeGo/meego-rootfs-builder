@@ -1,0 +1,24 @@
+diff -ru a/src/corelib/widgets/mwindow.cpp b/src/corelib/widgets/mwindow.cpp
+--- a/src/corelib/widgets/mwindow.cpp	2026-12-24 16:18:54.034199667 +0200
++++ b/src/corelib/widgets/mwindow.cpp	2026-12-24 16:18:54.034341019 +0200
+@@ -853,7 +853,8 @@
+     } else {
+         // We use same conventions as _NET_WM_WINDOW_OPACITY so we could re-use
+         // same code in the compositor
+-        unsigned int opacity = (unsigned int) (0xffffffff * value);
++        // Xlib takes format-32 data as longs, also where long is 64 bits.
++        unsigned long opacity = (unsigned long) (0xffffffff * value);
+ 
+         XChangeProperty(QX11Info::display(), q->effectiveWinId(), atom, XA_CARDINAL, 32 ,
+                         PropModeReplace, (unsigned char *) &opacity, 1);
+@@ -919,8 +920,9 @@
+ 
+     Atom orientationAngleAtom = XInternAtom(display, "_MEEGOTOUCH_ORIENTATION_ANGLE", False);
+ 
++    long value = angle;
+     XChangeProperty(display, robustEffectiveWinId(), orientationAngleAtom, XA_CARDINAL, 32,
+-                    PropModeReplace, (unsigned char*)&angle, 1);
++                    PropModeReplace, (unsigned char*)&value, 1);
+ }
+ 
+ void MWindowPrivate::setX11NotificationPreviewsDisabledProperty(bool set)

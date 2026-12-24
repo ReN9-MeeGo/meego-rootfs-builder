@@ -1,0 +1,5 @@
+# arm64 userland under qemu, amd64 X server and tools.
+FROM localhost/meego-cross-forky
+RUN DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+      xvfb x11-utils x11-xserver-utils x11-apps xdotool imagemagick dbus-x11 strace \
+      libegl1:arm64 libgles2:arm64 libegl-mesa0:arm64 libgl1-mesa-dri:arm64 >/dev/null
