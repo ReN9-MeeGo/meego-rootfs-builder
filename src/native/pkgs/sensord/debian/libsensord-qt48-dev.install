@@ -1,0 +1,4 @@
+usr/lib/aarch64-linux-gnu/libsensor*.so
+usr/include
+sensord.pc usr/lib/aarch64-linux-gnu/pkgconfig
+include/*.h usr/include/sensord

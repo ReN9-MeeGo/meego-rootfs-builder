@@ -1,0 +1,20 @@
+#!/usr/bin/make -f
+%:
+	dh $@ --without autoreconf
+
+override_dh_auto_configure:
+	mkdir -p src/h && ln -sfn ../server src/h/daemon && ln -sfn ../lib src/h/timed && ln -sfn ../voland src/h/timed-voland
+	cp debian/libs.pro . && TIMED_VERSION=2.54 qmake -r libs.pro CONFIG+=MEEGO
+
+override_dh_auto_build:
+	$(MAKE) -j$(JOBS)
+
+override_dh_auto_install:
+	$(MAKE) install INSTALL_ROOT=$(CURDIR)/debian/tmp
+	mkdir -p debian/tmp/usr/lib/aarch64-linux-gnu
+	mv debian/tmp/usr/lib/lib*.so* debian/tmp/usr/lib/aarch64-linux-gnu/
+
+override_dh_auto_clean:
+
+override_dh_missing:
+	dh_missing --list-missing

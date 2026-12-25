@@ -1,0 +1,12 @@
+diff -ruN --no-dereference a/src/thumbnailer_p.cpp b/src/thumbnailer_p.cpp
+--- a/src/thumbnailer_p.cpp	2026-12-25 10:42:30.441918328 +0200
++++ b/src/thumbnailer_p.cpp	2026-12-25 10:42:30.540912456 +0200
+@@ -39,7 +39,7 @@
+ static inline bool isMatchingTimestamp(QDateTime stamp1, QDateTime stamp2)
+ {
+ 	/* On VFAT the mtime of a file can vary a second up and down */
+-	return (abs(stamp1.toTime_t() - stamp2.toTime_t()) <= 1);
++	return (abs(int(stamp1.toTime_t() - stamp2.toTime_t())) <= 1);
+ }
+ 
+ static bool

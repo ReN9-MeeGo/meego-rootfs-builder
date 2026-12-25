@@ -1,0 +1,48 @@
+<node>
+    <!-- Methods as declared in the Harmattan SDK header calendarinterface.h. -->
+    <interface name="com.nokia.maemo.meegotouch.CalendarInterface">
+        <method name="newEvent">
+            <arg name="title" type="s" direction="in"/>
+            <arg name="description" type="s" direction="in"/>
+        </method>
+        <method name="newTodo">
+            <arg name="title" type="s" direction="in"/>
+            <arg name="description" type="s" direction="in"/>
+        </method>
+        <method name="open">
+            <arg name="uri_uid" type="as" direction="in"/>
+        </method>
+        <method name="openEvent">
+            <arg name="uri_uid" type="s" direction="in"/>
+        </method>
+        <method name="openTodo">
+            <arg name="uri_uid" type="s" direction="in"/>
+        </method>
+        <method name="showAlarm">
+            <arg name="uid" type="s" direction="in"/>
+            <arg name="recurrenceId" type="s" direction="in"/>
+        </method>
+        <method name="showCalendarListView">
+        </method>
+        <method name="showDefaultView">
+        </method>
+        <method name="showManageCalendarsView">
+        </method>
+        <method name="showMonthView">
+        </method>
+        <method name="showMonthView">
+            <arg name="year" type="i" direction="in"/>
+            <arg name="month" type="i" direction="in"/>
+            <arg name="day" type="i" direction="in"/>
+        </method>
+        <method name="showTodoListView">
+        </method>
+        <method name="showWeekView">
+        </method>
+        <method name="showWeekView">
+            <arg name="year" type="i" direction="in"/>
+            <arg name="month" type="i" direction="in"/>
+            <arg name="day" type="i" direction="in"/>
+        </method>
+    </interface>
+</node>

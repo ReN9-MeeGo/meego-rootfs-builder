@@ -1,0 +1,11 @@
+TEMPLATE = lib
+TARGET = maemomeegotouchcalendarinterface
+VERSION = 1.0.0
+CONFIG += meegotouch
+QT += dbus
+HEADERS = calendarinterface.h calendarinterfaceproxy.h
+SOURCES = calendarinterface.cpp calendarinterfaceproxy.cpp
+target.path = /usr/lib
+headers.path = /usr/include/maemo-meegotouch-interfaces
+headers.files = $$HEADERS
+INSTALLS = target headers

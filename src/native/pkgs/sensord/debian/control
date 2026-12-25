@@ -1,0 +1,16 @@
+Source: sensord
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev
+
+Package: libsensorclient1-qt48
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Sensor framework client library (Qt 4.8 build)
+
+Package: libsensord-qt48-dev
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, libsensorclient1-qt48 (= ${binary:Version}), libqt4-meego-dev
+Description: Sensor framework client library, development files (Qt 4.8 build)

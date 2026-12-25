@@ -1,0 +1,16 @@
+Source: qmsystem2
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev, libtimed-qt48-dev, libsensord-qt48-dev, libdsme-dev, libiphb-dev, mce-dev:native, libgconf2-dev
+
+Package: libqmsystem2-qt48
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: QmSystem device state library (Qt 4.8 build)
+
+Package: libqmsystem2-qt48-dev
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, libqmsystem2-qt48 (= ${binary:Version}), libtimed-qt48-dev
+Description: QmSystem device state library, development files (Qt 4.8 build)

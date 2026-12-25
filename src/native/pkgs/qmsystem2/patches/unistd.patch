@@ -1,0 +1,11 @@
+diff -ruN --no-dereference a/system/qmwatchdog_p.h b/system/qmwatchdog_p.h
+--- a/system/qmwatchdog_p.h	2026-12-25 10:53:35.130064568 +0200
++++ b/system/qmwatchdog_p.h	2026-12-25 10:53:35.143992900 +0200
+@@ -27,6 +27,7 @@
+ #ifndef QMWATCHDOG_P_H
+ #define QMWATCHDOG_P_H
+ 
++#include <unistd.h>
+ #include "qmwatchdog.h"
+ #include <QSocketNotifier>
+ #include <dsme/processwd.h>

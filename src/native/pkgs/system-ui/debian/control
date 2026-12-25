@@ -1,0 +1,16 @@
+Source: system-ui
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev, libmeegotouch-qt48-dev
+
+Package: libnotificationsystem1-qt48
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: MeeGo Touch notification library (Qt 4.8 build)
+
+Package: libnotificationsystem-qt48-dev
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, libnotificationsystem1-qt48 (= ${binary:Version}), libmeegotouch-qt48-dev
+Description: MeeGo Touch notification library, development files (Qt 4.8 build)

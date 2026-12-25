@@ -1,0 +1,21 @@
+Source: timed
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev, libqmlog-qt48-dev, libiodata-qt48-dev
+
+Package: libtimed0-qt48
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Time daemon client library (Qt 4.8 build)
+
+Package: libtimed-voland0-qt48
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Time daemon client library for alarm dialogs (Qt 4.8 build)
+
+Package: libtimed-qt48-dev
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, libtimed0-qt48 (= ${binary:Version}), libtimed-voland0-qt48 (= ${binary:Version}), libqmlog-qt48-dev, libiodata-qt48-dev
+Description: Time daemon client libraries, development files (Qt 4.8 build)

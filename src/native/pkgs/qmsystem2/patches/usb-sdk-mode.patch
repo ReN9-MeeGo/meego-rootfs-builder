@@ -1,0 +1,13 @@
+diff -ruN --no-dereference a/system/qmusbmode.cpp b/system/qmusbmode.cpp
+--- a/system/qmusbmode.cpp	2026-12-25 10:54:51.068573040 +0200
++++ b/system/qmusbmode.cpp	2026-12-25 10:54:51.096573229 +0200
+@@ -43,6 +43,9 @@
+ #endif
+ 
+ #define USB_MODE_GCONF          "/Meego/System/UsbMode"
++#ifndef MODE_WINDOWS_NET /* only in usb-moded's own headers */
++#define MODE_WINDOWS_NET        "windows_network"
++#endif
+ #define SIGNAL_USB_MODE 0
+ #define SIGNAL_USB_ERROR 1
+ 

@@ -1,0 +1,4 @@
+usr/lib/aarch64-linux-gnu/*.so
+usr/include
+usr/share/qt4/mkspecs/features
+usr/lib/pkgconfig/*.pc usr/lib/aarch64-linux-gnu/pkgconfig

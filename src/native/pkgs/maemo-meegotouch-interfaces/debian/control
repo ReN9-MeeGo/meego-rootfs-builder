@@ -1,0 +1,16 @@
+Source: maemo-meegotouch-interfaces
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev, libmeegotouch-qt48-dev
+
+Package: libmaemomeegotouchcalendarinterface1-qt48
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Client side of the calendar's D-Bus interface (Qt 4.8 build)
+
+Package: maemo-meegotouch-interfaces-qt48-dev
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, libmaemomeegotouchcalendarinterface1-qt48 (= ${binary:Version}), libmeegotouch-qt48-dev
+Description: Calendar D-Bus interface, development files (Qt 4.8 build)
