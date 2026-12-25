@@ -1,0 +1,22 @@
+diff -ru a/src/swipe/input.cpp b/src/swipe/input.cpp
+--- a/src/swipe/input.cpp
++++ b/src/swipe/input.cpp
+@@ -273,8 +273,16 @@
+             xi_master = XIQueryDevice(QX11Info::display(), id, &id);
+             return true;
+         }
+-        if (event->xcookie.evtype >= XI_ButtonPress && event->xcookie.evtype <= XI_Motion)
+-            return translateXI2DeviceEvent((const XIDeviceEvent *)event->xcookie.data);
++        if (event->xcookie.evtype >= XI_ButtonPress && event->xcookie.evtype <= XI_Motion) {
++            // Harmattan's Qt has already fetched the data here, Debian's Qt has not.
++            bool fetched = !event->xcookie.data && XGetEventData(QX11Info::display(), &event->xcookie);
++            if (!event->xcookie.data)
++                return false;
++            ret = translateXI2DeviceEvent((const XIDeviceEvent *)event->xcookie.data);
++            if (fetched)
++                XFreeEventData(QX11Info::display(), &event->xcookie);
++            return ret;
++        }
+         return false;
+     }
+     return ret;

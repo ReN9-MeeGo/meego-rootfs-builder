@@ -1,0 +1,18 @@
+Source: meegotouchhome-nokia
+Section: x11
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libmeegotouchhome-qt48-dev, libmeegotouch-qt48-dev,
+ libcontentaction-qt48-dev, contextkit-qt48-dev, libqmsystem2-qt48-dev, libtimed-qt48-dev, libthumbnailer-qt48-dev,
+ libnotificationsystem-qt48-dev, libduicontrolpanel-qt48-dev, maemo-meegotouch-interfaces-qt48-dev,
+ mce-dev:native, libdbus-1-dev, libx11-dev, libxcomposite-dev, libxdamage-dev, libxext-dev
+
+Package: meegotouchhome-nokia
+Architecture: arm64
+Multi-Arch: foreign
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Conflicts: duihomescreen, meegotouchhome, meegotouchhome-qt48
+Description: Nokia's MeeGo Touch home screen, reconstructed (native, Qt 4.8 build)
+ The binary is built from reconstructed source, the theme files are Nokia's.
+ Without meventfeedtool, which needs the closed libmeegotouchevents.

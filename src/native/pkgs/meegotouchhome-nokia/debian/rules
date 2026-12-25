@@ -1,0 +1,14 @@
+#!/usr/bin/make -f
+%:
+	dh $@ --without autoreconf
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	$(MAKE) -f debian/build.mk -j$(JOBS)
+
+override_dh_auto_install:
+	install -D -m 755 meegotouchhome debian/meegotouchhome-nokia/usr/bin/meegotouchhome
+	cp -r data/share debian/meegotouchhome-nokia/usr/
+
+override_dh_auto_clean:

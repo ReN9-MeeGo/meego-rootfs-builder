@@ -1,0 +1,5 @@
+mcompositor-swipe (0.4.30-2.p20120312094835+0m8+meego1) unstable; urgency=medium
+
+  * Reconstructed source, generic XI2 input, native arm64 build against Qt 4.8.7.
+
+ -- MeeGo rootfs builder <root@localhost>  Fri, 25 Dec 2026 12:00:00 +0000

@@ -1,0 +1,3 @@
+# Our reconstruction of Nokia's PR1.3 plugin, branch full-recon.
+URL=$HOME/MeeGo/nokiaswipe-full
+REV=85414ba

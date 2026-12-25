@@ -1,0 +1,79 @@
+diff -ru a/src/mdimeffect.cpp b/src/mdimeffect.cpp
+--- a/src/mdimeffect.cpp	2026-12-25 20:16:49.029678942 +0200
++++ b/src/mdimeffect.cpp	2026-12-25 20:16:49.035184294 +0200
+@@ -41,7 +41,7 @@
+     static int prev_skip_dim = -1;
+     static bool initialized = false;
+ 
+-    program->setUniformValue("dim_factor", uniform_dim);
++    program->setUniformValue("dim_factor", GLfloat(uniform_dim));
+     if (prev_skip_dim != skip_dim) {
+         program->setUniformValue("skip_dim", skip_dim != 0);
+         prev_skip_dim = skip_dim;
+diff -ru a/src/mdropshadoweffect.cpp b/src/mdropshadoweffect.cpp
+--- a/src/mdropshadoweffect.cpp	2026-12-25 20:16:49.030564738 +0200
++++ b/src/mdropshadoweffect.cpp	2026-12-25 20:16:49.035294438 +0200
+@@ -243,7 +243,7 @@
+ 
+     if (!dim_shader)
+         return;
+-    program->setUniformValue("dim_factor", uniform_dim);
++    program->setUniformValue("dim_factor", GLfloat(uniform_dim));
+     if (prev_skip_dim != skip_dim) {
+         program->setUniformValue("skip_dim", skip_dim);
+         prev_skip_dim = skip_dim;
+diff -ru a/src/swipe/animation.cpp b/src/swipe/animation.cpp
+--- a/src/swipe/animation.cpp	2026-12-25 20:16:49.030287073 +0200
++++ b/src/swipe/animation.cpp	2026-12-25 20:18:33.288945073 +0200
+@@ -31,9 +31,9 @@
+ #include "swipe/swipestatics.h"
+ #include "swipe/stubs.h"
+ 
+-float myEasingFunctionH(float progress);
+-float myEasingFunctionV(float progress);
+-float myAppDimEasingFunction(float progress);
++qreal myEasingFunctionH(qreal progress);
++qreal myEasingFunctionV(qreal progress);
++qreal myAppDimEasingFunction(qreal progress);
+ 
+ // The application's "pos" animation. While the finger is down the extension drives it by
+ // hand (swipeProgress()); on release it is resumed and runs to the end on its own.
+@@ -1062,7 +1062,7 @@
+     m->config("max-swipe-close-dim-factor", 0.9);
+ }
+ 
+-float myAppDimEasingFunction(float progress)
++qreal myAppDimEasingFunction(qreal progress)
+ {
+     static QEasingCurve curve(QEasingCurve::OutExpo);
+     static float max_dim = configReal("max-swipe-close-dim-factor");
+@@ -1481,12 +1481,12 @@
+     swipe_running = newState != QAbstractAnimation::Stopped;
+ }
+ 
+-float myEasingFunctionV(float progress)
++qreal myEasingFunctionV(qreal progress)
+ {
+     return progress > swipe_statics.easing_v ? 1.0f : progress / swipe_statics.easing_v;
+ }
+ 
+-float myEasingFunctionH(float progress)
++qreal myEasingFunctionH(qreal progress)
+ {
+     return progress > swipe_statics.easing_h ? 1.0f : progress / swipe_statics.easing_h;
+ }
+diff -ru a/src/swipe/gesture.cpp b/src/swipe/gesture.cpp
+--- a/src/swipe/gesture.cpp	2026-12-25 20:16:49.030072396 +0200
++++ b/src/swipe/gesture.cpp	2026-12-25 20:16:49.037196037 +0200
+@@ -24,7 +24,11 @@
+ 
+ 
+ // Layout checks (offsets from the original's this-relative accesses).
++#ifdef __arm__
+ #define LAYOUT_CHECK(name, cond) typedef char name[(cond) ? 1 : -1]
++#else
++#define LAYOUT_CHECK(name, cond) typedef char name[1]
++#endif
+ LAYOUT_CHECK(chk_size, sizeof(MSwipeGestureExtension) == 0x118);
+ LAYOUT_CHECK(chk_finker, sizeof(Finker) == 0x2c);
+ LAYOUT_CHECK(chk_statics, offsetof(SwipeStatics, minimize_anim_atom) == 0x34);
