@@ -14,7 +14,7 @@ podman image exists $IMG || podman build --arch amd64 -t $IMG -f "$here/Containe
 
 for p; do
     d=$here/pkgs/$p b=$WORK/build/$p
-    unset URL REV TARBALL
+    unset URL REV TARBALL DVD SHA1
     [ -f "$d/source" ] && . "$d/source"
     if [ -z "$keep" ] || [ ! -d "$b/src" ]; then
         rm -rf "$b"; mkdir -p "$b/src"
@@ -25,6 +25,11 @@ for p; do
                 mkdir "$b/up"; tar xf "$b/src/$TARBALL" --strip-components=1 -C "$b/up"
                 rm -rf "$b/src"; mv "$b/up" "$b/src"
             fi
+        fi
+        if [ -n "${DVD:-}" ]; then
+            [ -f "$WORK/src/$DVD" ] || python3 -I "$here/dvd-get.py" "$DVD" "$WORK/src"
+            echo "$SHA1  $WORK/src/$DVD" | sha1sum -c --quiet
+            tar xzf "$WORK/src/$DVD" --strip-components=1 -C "$b/src"
         fi
         rm -rf "$b/src/debian"
         [ ! -f "$d/prepare.sh" ] || (cd "$b" && . "$d/prepare.sh")
@@ -40,7 +45,7 @@ for p; do
  -e JOBS="$JOBS" -w /b/src $IMG bash -ec '
         . /binfmt.sh
         export DEBIAN_FRONTEND=noninteractive
-        mkdir /repo && cp /debs/*.deb /sailfish/mce-dev_*.deb /repo/ && cd /repo && apt-ftparchive packages . > Packages && cd /b/src
+        mkdir /repo && cp /debs/*.deb /sailfish/{mce-dev,usb-moded-dev}_*.deb /sailfish/lib{dsme,iphb}*_arm64.deb /repo/ && cd /repo && apt-ftparchive packages . > Packages && cd /b/src
         echo "deb [trusted=yes] file:/repo ./" > /etc/apt/sources.list.d/local.list
         apt-get update -qq
         apt-get build-dep -y -qq --no-install-recommends -aarm64 ./ >/tmp/apt.log 2>&1 || { tail -40 /tmp/apt.log; exit 1; }

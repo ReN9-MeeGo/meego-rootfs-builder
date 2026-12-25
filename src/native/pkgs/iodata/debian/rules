@@ -1,0 +1,19 @@
+#!/usr/bin/make -f
+%:
+	dh $@ --without autoreconf
+
+override_dh_auto_configure:
+	sed -i "s, tests , ,;1a CONFIG += ordered" root.pro && IODATA_VERSION=0.18 qmake -r
+
+override_dh_auto_build:
+	$(MAKE) -j$(JOBS)
+
+override_dh_auto_install:
+	$(MAKE) install INSTALL_ROOT=$(CURDIR)/debian/tmp
+	mkdir -p debian/tmp/usr/lib/aarch64-linux-gnu
+	mv debian/tmp/usr/lib/lib*.so* debian/tmp/usr/lib/aarch64-linux-gnu/
+
+override_dh_auto_clean:
+
+override_dh_missing:
+	dh_missing --list-missing

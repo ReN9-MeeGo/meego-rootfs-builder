@@ -1,0 +1,11 @@
+diff -ru a/src/api2.h b/src/api2.h
+--- a/src/api2.h	2026-12-25 10:31:18.382954392 +0200
++++ b/src/api2.h	2026-12-25 10:31:18.387213759 +0200
+@@ -35,6 +35,7 @@
+ #ifndef LIBQMLOG_API2_H
+ #define LIBQMLOG_API2_H
+ 
++#include <unistd.h>
+ #include <stdarg.h>
+ #include <time.h>
+ #include <sys/time.h>

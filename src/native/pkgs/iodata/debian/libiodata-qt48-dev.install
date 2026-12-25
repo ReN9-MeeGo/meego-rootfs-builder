@@ -1,0 +1,4 @@
+usr/lib/aarch64-linux-gnu/libiodata.so
+usr/include
+usr/share/qt4/mkspecs/features
+usr/bin/iodata-type-to-c++

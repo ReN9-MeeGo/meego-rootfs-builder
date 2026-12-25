@@ -1,0 +1,16 @@
+Source: iodata
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev, libqmlog-qt48-dev, flex, bison, libcrypt-dev
+
+Package: libiodata0-qt48
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Structured data input and output library (Qt 4.8 build)
+
+Package: libiodata-qt48-dev
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, libiodata0-qt48 (= ${binary:Version}), libqmlog-qt48-dev
+Description: Structured data library, development files (Qt 4.8 build)

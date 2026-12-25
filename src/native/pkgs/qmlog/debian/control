@@ -1,0 +1,16 @@
+Source: qmlog
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev
+
+Package: libqmlog0-qt48
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Qt logging library (Qt 4.8 build)
+
+Package: libqmlog-qt48-dev
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, libqmlog0-qt48 (= ${binary:Version}), libqt4-meego-dev
+Description: Qt logging library, development files (Qt 4.8 build)
