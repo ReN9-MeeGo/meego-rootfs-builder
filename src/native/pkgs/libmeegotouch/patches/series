@@ -4,3 +4,4 @@ lp64-x11-properties.patch
 arm64-cache-dir.patch
 link-x11.patch
 icu-through-mlocale.patch
+pan-from-mouse-events.patch

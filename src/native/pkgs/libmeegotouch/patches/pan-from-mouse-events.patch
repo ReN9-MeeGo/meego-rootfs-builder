@@ -1,0 +1,23 @@
+diff -ru a/src/corelib/core/mcomponentdata.cpp b/src/corelib/core/mcomponentdata.cpp
+--- a/src/corelib/core/mcomponentdata.cpp
++++ b/src/corelib/core/mcomponentdata.cpp
+@@ -51,8 +51,9 @@
+ #include "mapplicationwindow.h"
+ #include "mtapandholdrecognizer.h"
+ 
+-#if defined(__arm__) || defined(__aarch64__)
++// Debian's Qt 4.8 has no XI2 touch: a touchscreen only gives mouse events.
++#ifdef __arm__
+     #include <mpanrecognizertouch.h>
+ #else
+     #include <mpanrecognizer.h>
+ #endif
+@@ -1420,7 +1421,7 @@
+         // (which uses QMouseEvents).
+         // A better way to do it would be using QSystemDeviceInfo::inputMethodType(),
+         // but it's not worth bringing up this dependency just for this if{}else{} here.
+-#if defined(__arm__) || defined(__aarch64__)
++#ifdef __arm__
+         QGestureRecognizer::registerRecognizer(new MPanRecognizerTouch);
+ #else
+         QGestureRecognizer::registerRecognizer(new MPanRecognizer());
