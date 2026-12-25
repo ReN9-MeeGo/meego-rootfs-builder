@@ -36,6 +36,11 @@ HOME_ARGS="${MEEGO_HOME_ARGS:-$HOME_ARGS}"
 
 log() { echo "meego-session: $*"; }
 
+# The preload shims are armhf. Programs that have a native build do not need
+# them, and ld.so would complain about each one.
+NATIVE=
+[ -f /usr/lib/aarch64-linux-gnu/mcompositor/libnokiaswipeextension.so ] && NATIVE="env -u LD_PRELOAD"
+
 start_bg() {   # start_bg <name> <pidfile> <cmd...>
     name="$1"; pidfile="$2"; shift 2
     if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null; then
@@ -66,7 +71,7 @@ case "${1:-start}" in
         && log "set /meegotouch/i18n/language=${MEEGO_LANG:-en_US}" || log "language gconftool failed (continuing)"
 
     # Theme daemon must be up before home/compositor draw themed widgets.
-    start_bg mthemedaemon /tmp/mthemedaemon.pid /usr/bin/mthemedaemon
+    start_bg mthemedaemon /tmp/mthemedaemon.pid $NATIVE /usr/bin/mthemedaemon
     sleep 3
 
     # applauncherd: launches .desktop apps via `invoker` (the launcher icons
@@ -82,7 +87,9 @@ case "${1:-start}" in
     # matches names starting with "Atmel"), enabling the real swipe/minimize
     # animation path instead of the no-touchscreen fallback.
     MC_ENV=
-    if grep -qa 'nokiaswipe-variant=generic-input' \
+    if [ -n "$NATIVE" ]; then
+        MC_ENV="-u LD_PRELOAD"
+    elif grep -qa 'nokiaswipe-variant=generic-input' \
             /usr/lib/mcompositor/libnokiaswipeextension.so 2>/dev/null; then
         # Swipe override plugin built for generic XI2 input (nokiaswipe-pr13,
         # VARIANT=generic): it reads Xwayland touch directly, so mcompositor
@@ -108,7 +115,7 @@ case "${1:-start}" in
     MC_EXTRA=${MEEGO_MC_PRELOAD:-}
     case " $COMP_ARGS " in
     *" -software "*) ;;
-    *) [ -f /usr/lib/libmcompositormatproj.so ] &&
+    *) [ -z "$NATIVE" ] && [ -f /usr/lib/libmcompositormatproj.so ] &&
            MC_EXTRA="/usr/lib/libmcompositormatproj.so${MC_EXTRA:+:$MC_EXTRA}" ;;
     esac
     if [ -n "$MC_EXTRA" ]; then
@@ -132,11 +139,11 @@ case "${1:-start}" in
     # session (from .xinitrc) so it becomes the session leader and X stays up
     # until it exits. MEEGO_SESSION_BG=1 backgrounds it (serial live-test).
     if [ -n "${MEEGO_SESSION_BG:-}" ]; then
-        start_bg meegotouchhome /tmp/meegotouchhome.pid /usr/bin/meegotouchhome $HOME_ARGS
+        start_bg meegotouchhome /tmp/meegotouchhome.pid $NATIVE /usr/bin/meegotouchhome $HOME_ARGS
         log "launch sequence issued (background); see /tmp/*.log"
     else
         log "exec meegotouchhome $HOME_ARGS (foreground)"
-        exec /usr/bin/meegotouchhome $HOME_ARGS
+        exec $NATIVE /usr/bin/meegotouchhome $HOME_ARGS
     fi
     ;;
 

@@ -6,7 +6,8 @@ forky, on top of the Qt 4.8.7 tree from `../qt4`:
     ./build.sh qt4 gconf contextkit libmlocale maliit libmeegotouch \
                libcontentaction mcompositor meegotouchhome \
                qmlog iodata timed sensord qmsystem2 libthumbnailer \
-               system-ui duicontrolpanel maemo-meegotouch-interfaces
+               system-ui duicontrolpanel maemo-meegotouch-interfaces \
+               mcompositor-swipe meegotouchhome-nokia
 
 That is the dependency order. Debs go to `$WORK/debs` (default
 `~/MeeGo/meego-arm64/debs`), logs to `$WORK/build/PKG/build.log`. `-k` resumes
@@ -28,6 +29,8 @@ a build without unpacking again. Independent packages can be built in parallel.
 | system-ui (libnotificationsystem only) | 1.3.2 | 1.3.2-1 |
 | duicontrolpanel (library only) | 0.14.7.1 | 0.14.7.1 |
 | maemo-meegotouch-interfaces (calendar only) | generated | 0.3.51-1 |
+| mcompositor-swipe | reconstructed | 0.4.30-2 (closed) |
+| meegotouchhome-nokia | reconstructed | 1.3.3-1 (closed) |
 
 Each `pkgs/PKG` has `source` (git URL and revision, or a file of Nokia's PR1.2
 source DVD with its SHA-1), `patches/` and `debian/`. `dvd-get.py` fetches single
@@ -40,12 +43,17 @@ files from the DVD image on SourceForge; without arguments it lists them.
 ## 64-bit and arm64 traps
 
 - `#ifdef __arm__` picks device behaviour (theme daemon, touch panning, no
-  cursor), so the patches add `__aarch64__`.
+  cursor), so the patches add `__aarch64__`. Panning is the exception: Debian's
+  Qt gives mouse events for a touchscreen, so arm64 uses the mouse recognizer.
+- Qt 4.8 drops hidden items from layouts, Qt 4.7 kept them. The home app's pages
+  need the old way (`src/qt4/patches/layout-keeps-hidden-items.patch`).
+- Harmattan's Qt fetched XI2 event data before the event filters, Debian's does
+  not, so the swipe plugin fetches it itself.
 - Xlib passes 32-bit properties as `long`; xcb and the wire use 32 bits. Code
   that mixed `CARD32`, `Atom` and `XWMHints` with either is patched.
 - The CSS cache holds raw structs, so arm64 uses `/var/cache/meegotouch-arm64`.
 - Libraries and plugins live in `/usr/lib/aarch64-linux-gnu`. armhf plugins
-  (the swipe extension, applets) cannot be loaded by these binaries.
+  (applets, status menu extensions) cannot be loaded by these binaries.
 
 ## Test
 
@@ -56,3 +64,19 @@ under qemu and Xvfb with Nokia's theme. Build `test/Containerfile` as
 The open home screen names wallpaper and launch bar images that Nokia's theme
 does not have; libmeegotouch draws missing images solid red. The test makes
 stand-ins.
+
+## Rootfs for Ubuntu Touch on the Titan 2 Elite
+
+    rootfs/build-rootfs.sh            # base image + our debs -> $WORK/rootfs/*.tar.gz
+    rootfs/test-rootfs.sh             # boot it under qemu + Xvfb, pan, swipe, open apps
+    rootfs/install-ut.sh phablet@HOST # unpack as ~/meego-arm64, add ~/meego-arm64-run
+
+The home app, compositor, swipe plugin and theme daemon are arm64. Nokia's
+prebuilt apps stay armhf. UT itself is not changed.
+
+For the GPU put `mesa-arm64-x11.tar.xz` and `mesa-armhf-x11.tar.xz` in
+`$WORK/mesa` (kbase Mesa in `/opt/mesa-kbase-csf`, arm64 in
+`lib/aarch64-linux-gnu`). Mesa branch `kbase-csf-26.3`, meson options
+`-Dplatforms=x11 -Dgallium-drivers=panfrost,softpipe -Dgbm=enabled -Dglx=disabled`.
+The phone also needs `~/Xwayland-kbase` and `~/mesa-kbase-csf`; without them
+`~/meego-arm64-run` draws in software.

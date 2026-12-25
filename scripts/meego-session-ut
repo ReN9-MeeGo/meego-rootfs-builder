@@ -6,10 +6,18 @@
 
 export XDG_RUNTIME_DIR=/tmp/xdg
 mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+# The native compositor and home app need the arm64 kbase Mesa built with X11;
+# the older arm64 build is GBM only.
+if [ -n "$MEEGO_GPU" ] && [ -f /usr/lib/aarch64-linux-gnu/mcompositor/libnokiaswipeextension.so ] &&
+   ! grep -qs libxcb-dri3 /opt/mesa-kbase-csf/lib/aarch64-linux-gnu/libEGL.so.1; then
+    echo "meego-session-ut: no arm64 Mesa for X11, MEEGO_GPU=$MEEGO_GPU ignored" >&2
+    MEEGO_GPU=
+fi
 case "$MEEGO_GPU" in
 full|comp)
     M=/opt/mesa-kbase-csf/lib
-    export LD_LIBRARY_PATH=$M LIBGL_DRIVERS_PATH=$M/dri EGL_PLATFORM=x11
+    # ld.so skips the libraries of the other architecture.
+    export LD_LIBRARY_PATH=$M/aarch64-linux-gnu:$M LIBGL_DRIVERS_PATH=$M/dri EGL_PLATFORM=x11
     [ "$MEEGO_GPU" = comp ] && export MEEGO_SOFTWARE=1 MEEGO_COMP_ARGS=-nohung
     # MEEGO_HOME_GL=1 (comp only): meegotouchhome on GL too, so the switcher
     # textures window thumbnails instead of reading them back with XGetImage.
