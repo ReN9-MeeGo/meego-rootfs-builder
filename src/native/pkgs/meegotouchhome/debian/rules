@@ -3,7 +3,7 @@
 	dh $@ --without autoreconf
 
 override_dh_auto_configure:
-	qmake -r projects.pro CONFIG+=NODOCS
+	qmake -r projects.pro CONFIG+=NODOCS BENCHMARKS=on
 
 override_dh_auto_build:
 	$(MAKE) -j$(JOBS)

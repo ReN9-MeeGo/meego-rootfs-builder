@@ -1,8 +1,0 @@
---- a/src/libmeegotouchhome/libmeegotouchhome.pro
-+++ b/src/libmeegotouchhome/libmeegotouchhome.pro
-@@ -8,4 +8,5 @@
- 
- TEMPLATE = lib
- TARGET = meegotouchhome
-+VERSION = 1.0.0
- CONFIG += meegotouch
