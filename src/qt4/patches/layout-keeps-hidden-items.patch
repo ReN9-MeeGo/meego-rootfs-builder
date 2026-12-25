@@ -1,0 +1,14 @@
+MeeGo Touch was written for Qt 4.7, where hidden items keep their place in a
+layout. Qt 4.8 drops them (QTBUG-20132), which collapses the home screen's pages.
+--- a/src/gui/graphicsview/qgridlayoutengine.cpp
++++ b/src/gui/graphicsview/qgridlayoutengine.cpp
+@@ -701,9 +701,6 @@
+ 
+ bool QGridLayoutItem::isIgnored()
+ {
+-    if (QGraphicsItem *item = layoutItem()->graphicsItem()) {
+-        return QGraphicsItemPrivate::get(item)->explicitlyHidden;
+-    }
+     return false;
+ }
+ 

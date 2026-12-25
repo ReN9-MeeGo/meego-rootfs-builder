@@ -1,3 +1,4 @@
 gcc-10-plus.patch
 es2-gldouble.patch
 linguist-pointer-compare.patch
+layout-keeps-hidden-items.patch
