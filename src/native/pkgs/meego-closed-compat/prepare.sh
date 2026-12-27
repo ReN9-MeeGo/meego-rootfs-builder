@@ -1,7 +1,10 @@
 # Nokia's headers come from the SDK, those that our repos wrote from there. None of them is in git.
-sdk=$HOME/QtSDK/Madde/sysroots/harmattan_sysroot_10.2011.34-1_slim/usr/include
-match=$HOME/MeeGo/settings-applets-match
-open=$HOME/MeeGo/controlpanelapplets-pr13/match/compat
+sdk=${HARMATTAN_SDK:-$HOME/QtSDK/Madde/sysroots/harmattan_sysroot_10.2011.34-1_slim/usr/include}
+match=repos/settings-applets
+open=repos/controlpanelapplets/match/compat
+mkdir -p repos/settings-applets repos/controlpanelapplets
+pkg_files settings-applets include connfcdui/include mynokia/include | tar x -C repos/settings-applets
+pkg_files controlpanelapplets match/compat | tar x -C repos/controlpanelapplets
 inc=src/include/meego-closed
 mkdir -p $inc/contactswidgets
 cp "$here"/pkgs/meego-closed-compat/{Makefile,*.cpp,*.c,cellular.h} src/
@@ -10,7 +13,7 @@ for h in cellular-qt conndui connsettings devicelock TransferUI TUIClient.h TUIT
         libicd-network-wlan-dev.h wlancond.h wlancond-dbus.h; do
     cp -r "$sdk/$h" $inc/
 done
-cp "$HOME"/MeeGo/telephony-headers/include/contactswidgets/* $inc/contactswidgets/
+cp "${TELEPHONY_HEADERS:-$HOME/MeeGo/telephony-headers}"/include/contactswidgets/* $inc/contactswidgets/
 cp "$match"/include/compat/{MNGFClient,mngfclient.h,simlock.h,contactpicker.h} $inc/
 cp "$match"/connfcdui/include/urindefrecord.h "$match"/mynokia/include/phoneactivation.h $inc/
 cp "$open"/{ContentItemsSheet,ContentItemsPage}.h $inc/

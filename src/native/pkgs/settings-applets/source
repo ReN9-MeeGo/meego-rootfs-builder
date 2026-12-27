@@ -1,3 +1,3 @@
 # Our reconstruction of the closed PR1.3 settings pages.
-URL=$HOME/MeeGo/settings-applets-match
+URL=https://github.com/ReN9-MeeGo/settings-applets
 REV=2e77cc9

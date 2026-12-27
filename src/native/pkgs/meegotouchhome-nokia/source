@@ -1,3 +1,3 @@
 # Our reconstruction of Nokia's PR1.3 home app.
-URL=$HOME/MeeGo/meegotouchhome-nokia-match
+URL=https://github.com/ReN9-MeeGo/meegotouchhome-nokia
 REV=cd0cfe7

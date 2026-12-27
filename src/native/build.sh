@@ -12,6 +12,16 @@ mkdir -p "$WORK"/{src,build,debs}
 
 podman image exists $IMG || podman build --arch amd64 -t $IMG -f "$here/Containerfile" "$here"
 
+# pkg_git PKG: clone the sources of PKG if needed and print where they are.
+pkg_git() {
+    ( . "$here/pkgs/$1/source"; s=$WORK/src/$1
+    [ -d "$s" ] || git clone -q "$URL" "$s"
+    git -C "$s" cat-file -e "$REV^{commit}" 2>/dev/null || git -C "$s" fetch -q "$URL" '+refs/heads/*:refs/remotes/origin/*'
+    echo "$s" )
+}
+# pkg_files PKG PATH...: tar of files from the pinned sources of another package.
+pkg_files() { ( s=$(pkg_git "$1"); . "$here/pkgs/$1/source"; shift; git -C "$s" archive "$REV" "$@" ) }
+
 for p; do
     d=$here/pkgs/$p b=$WORK/build/$p
     unset URL REV TARBALL DVD SHA1
@@ -19,8 +29,7 @@ for p; do
     if [ -z "$keep" ] || [ ! -d "$b/src" ]; then
         rm -rf "$b"; mkdir -p "$b/src"
         if [ -n "${URL:-}" ]; then
-            [ -d "$WORK/src/$p" ] || git clone -q "$URL" "$WORK/src/$p"
-            git -C "$WORK/src/$p" archive "$REV" | tar x -C "$b/src"
+            git -C "$(pkg_git "$p")" archive "$REV" | tar x -C "$b/src"
             if [ -n "${TARBALL:-}" ]; then
                 mkdir "$b/up"; tar xf "$b/src/$TARBALL" --strip-components=1 -C "$b/up"
                 rm -rf "$b/src"; mv "$b/up" "$b/src"
