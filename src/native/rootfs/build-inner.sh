@@ -14,6 +14,8 @@ if [ -f /mesa/mesa-arm64-x11.tar.xz ]; then
 fi
 # dfl-fixup.sh left the rewritten libraries readable by root only.
 find /r/usr/lib -type f -perm 600 -name '*.so*' -exec chmod 644 {} +
+# Sizes in mm, so that widgets and settings follow the ppi of the screen.
+python3 -I /top/scripts/theme-px-to-mm.py /r/usr/share/themes
 chroot /r dpkg -C
 echo "## ldd"; for f in /usr/bin/meegotouchhome /usr/bin/mcompositor /usr/bin/mthemedaemon /usr/lib/aarch64-linux-gnu/mcompositor/libnokiaswipeextension.so; do
     file -b "/r$f" | cut -d, -f1,2; chroot /r ldd "$f" | grep "not found" || echo "ok $f"; done

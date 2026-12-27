@@ -1,0 +1,66 @@
+--- a/src/corelib/painting/mscalableimage.cpp	2026-12-27 14:03:44.659680999 +0200
++++ b/src/corelib/painting/mscalableimage.cpp	2026-12-27 14:03:44.697681112 +0200
+@@ -29,9 +29,24 @@
+ #ifndef __arm__
+ #include <QPixmapCache>
+ #endif
++#include "mdeviceprofile.h"
+ 
+ namespace {
+     const qreal SCALE_WARN_LIMIT = 0.25;// 25%
++
++    // The images are drawn for the 254 ppi of the N9. On other screens the
++    // corners grow with the ppi, as long as they fit.
++    QMargins scaledMargins(const QMargins &m, qreal w, qreal h)
++    {
++        qreal f = MDeviceProfile::instance() ? MDeviceProfile::instance()->pixelsPerInch().width() / 254.0 : 1.0;
++        if (f <= 1.0)
++            return m;
++        if (m.left() + m.right() > 0)
++            f = qMin(f, w / (m.left() + m.right()));
++        if (m.top() + m.bottom() > 0)
++            f = qMin(f, h / (m.top() + m.bottom()));
++        return QMargins(m.left() * f, m.top() * f, m.right() * f, m.bottom() * f);
++    }
+ }
+ 
+ MScalableImagePrivate::MScalableImagePrivate()
+@@ -101,6 +116,11 @@
+         margins.setBottom(qMax((qreal)0.0, margins.bottom() - (cornerHeight - h + 1) / 2));
+     }
+ 
++    const QMargins target = scaledMargins(m_preferredMargins, w, h);
++    if (target != m_preferredMargins)
++        margins = m_preferredMargins;
++    const QMargins &drawn = target != m_preferredMargins ? target : margins;
++
+     if (w <= 0 || h <= 0) {
+         // this should really not happen
+         mWarning("MScalableImage") <<
+@@ -138,7 +158,7 @@
+             outputDownscaleWarning("MScalableImage9", w, h);
+         else if(!nearscaleWarningPrinted && qAbs(m_image->size().width()/w-1.0) < SCALE_WARN_LIMIT && qAbs(m_image->size().height()/h-1.0) < SCALE_WARN_LIMIT)
+             outputNearscaleWarning("MScalableImage9", w, h);
+-        qDrawBorderPixmap(painter, QRect(x, y, w, h), margins, *m_image, m_image->rect(), margins, tileRules);
++        qDrawBorderPixmap(painter, QRect(x, y, w, h), drawn, *m_image, m_image->rect(), margins, tileRules);
+ #else
+         //the image doesn't fit directly into the required size.
+         //check whether or not we're allowed to cache
+@@ -165,7 +185,7 @@
+             QPainter p;
+             if (p.begin(&scaled)) {
+                 p.setRenderHint(QPainter::SmoothPixmapTransform);
+-                qDrawBorderPixmap(&p, QRect(0, 0, w, h), margins, *m_image, m_image->rect(), margins, tileRules);
++                qDrawBorderPixmap(&p, QRect(0, 0, w, h), drawn, *m_image, m_image->rect(), margins, tileRules);
+                 p.end();
+             }
+ 
+@@ -181,7 +201,7 @@
+             else if(!nearscaleWarningPrinted && qAbs(m_image->size().width()/w-1.0) < SCALE_WARN_LIMIT && qAbs(m_image->size().height()/h-1.0) < SCALE_WARN_LIMIT)
+                 outputNearscaleWarning("MScalableImage9", w, h);
+             // caching isn't permitted for this case; scale and render direct to screen.
+-            qDrawBorderPixmap(painter, QRect(x, y, w, h), margins, *m_image, m_image->rect(), margins, tileRules);
++            qDrawBorderPixmap(painter, QRect(x, y, w, h), drawn, *m_image, m_image->rect(), margins, tileRules);
+ 
+             if (!cachedImageKey.isEmpty()) {
+                 QPixmapCache::remove(cachedImageKey);

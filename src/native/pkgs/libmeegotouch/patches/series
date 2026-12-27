@@ -5,3 +5,5 @@ arm64-cache-dir.patch
 link-x11.patch
 icu-through-mlocale.patch
 pan-from-mouse-events.patch
+borders-follow-ppi.patch
+slider-images-follow-ppi.patch

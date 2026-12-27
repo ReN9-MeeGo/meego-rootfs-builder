@@ -1,0 +1,107 @@
+--- a/src/views/msliderview.cpp	2026-12-27 14:12:40.108453493 +0200
++++ b/src/views/msliderview.cpp	2026-12-27 14:12:40.218502581 +0200
+@@ -49,6 +49,26 @@
+ 
+ const int HANDLE_ANIMATION_THRESHOLD = 5;
+ 
++// The handle images are drawn for the 254 ppi of the N9 and PNG files ignore
++// the size in the style, so scale them here. 1x1 is an image still loading.
++static QSize scaledSize(const QPixmap *pixmap)
++{
++    const int ppi = MDeviceProfile::instance()->pixelsPerInch().width();
++    if (ppi <= 254 || pixmap->width() <= 1)
++        return pixmap->size();
++    return pixmap->size() * (ppi / 254.0);
++}
++
++static void drawHandle(QPainter *painter, const QRect &rect, const QPixmap *pixmap)
++{
++    const QSize size = scaledSize(pixmap);
++    const QRect target(QPoint((rect.width() - size.width()) / 2, (rect.height() - size.height()) / 2), size);
++    const bool smooth = painter->renderHints() & QPainter::SmoothPixmapTransform;
++    painter->setRenderHint(QPainter::SmoothPixmapTransform);
++    painter->drawPixmap(target, *pixmap);
++    painter->setRenderHint(QPainter::SmoothPixmapTransform, smooth);
++}
++
+ MSliderHandle::MSliderHandle(QGraphicsItem *parent) :
+     MWidget(parent),
+     orientation(Qt::Horizontal),
+@@ -97,23 +117,15 @@
+     QRect handleRect = rect().toRect();
+     if (sliderState == MSliderModel::Pressed) {
+         if (orientation == Qt::Horizontal && handlePressedPixmap != 0)
+-            painter->drawPixmap((handleRect.width() - handlePressedPixmap->width()) / 2,
+-                                (handleRect.height() - handlePressedPixmap->height()) / 2,
+-                                *handlePressedPixmap);
++            drawHandle(painter, handleRect, handlePressedPixmap);
+         if (orientation == Qt::Vertical && handleVerticalPressedPixmap != 0)
+-            painter->drawPixmap((handleRect.width() - handleVerticalPressedPixmap->width()) / 2,
+-                                (handleRect.height() - handleVerticalPressedPixmap->height()) / 2,
+-                                *handleVerticalPressedPixmap);
++            drawHandle(painter, handleRect, handleVerticalPressedPixmap);
+     }
+     if (sliderState == MSliderModel::Released) {
+         if (orientation == Qt::Horizontal && handlePixmap != 0)
+-            painter->drawPixmap((handleRect.width() - handlePixmap->width()) / 2,
+-                                (handleRect.height() - handlePixmap->height()) / 2,
+-                                *handlePixmap);
++            drawHandle(painter, handleRect, handlePixmap);
+         if (orientation == Qt::Vertical && handleVerticalPixmap != 0)
+-            painter->drawPixmap((handleRect.width() - handleVerticalPixmap->width()) / 2,
+-                                (handleRect.height() - handleVerticalPixmap->height()) / 2,
+-                                *handleVerticalPixmap);
++            drawHandle(painter, handleRect, handleVerticalPixmap);
+ 
+     }
+ }
+@@ -129,15 +141,15 @@
+     if (orientation == Qt::Horizontal) {
+         if (sliderState == MSliderModel::Released) {
+             if (handlePixmap) {
+-                width = qMax(width, handlePixmap->width());
+-                height = qMax(height, handlePixmap->height());
++                width = qMax(width, scaledSize(handlePixmap).width());
++                height = qMax(height, scaledSize(handlePixmap).height());
+             }
+         }
+ 
+         if (sliderState == MSliderModel::Pressed) {
+             if (handlePressedPixmap) {
+-                width = qMax(width, handlePressedPixmap->width());
+-                height = qMax(height, handlePressedPixmap->height());
++                width = qMax(width, scaledSize(handlePressedPixmap).width());
++                height = qMax(height, scaledSize(handlePressedPixmap).height());
+             }
+         }
+     }
+@@ -145,15 +157,15 @@
+     if (orientation == Qt::Vertical) {
+         if (sliderState == MSliderModel::Released) {
+             if (handleVerticalPixmap) {
+-                width = qMax(width, handleVerticalPixmap->width());
+-                height = qMax(height, handleVerticalPixmap->height());
++                width = qMax(width, scaledSize(handleVerticalPixmap).width());
++                height = qMax(height, scaledSize(handleVerticalPixmap).height());
+             }
+         }
+ 
+         if (sliderState == MSliderModel::Pressed) {
+             if (handleVerticalPressedPixmap) {
+-                width = qMax(width, handleVerticalPressedPixmap->width());
+-                height = qMax(height, handleVerticalPressedPixmap->height());
++                width = qMax(width, scaledSize(handleVerticalPressedPixmap).width());
++                height = qMax(height, scaledSize(handleVerticalPressedPixmap).height());
+             }
+         }
+     }
+@@ -302,7 +314,8 @@
+     QPixmap *pixmap = 0;
+     if (!id.isEmpty()) {
+         pixmap = MTheme::pixmapCopy(id);
+-        image->setPixmap(*pixmap);
++        image->setPixmap(scaledSize(pixmap) == pixmap->size() ? *pixmap :
++                         pixmap->scaled(scaledSize(pixmap), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+         delete pixmap;
+     } else {
+         pixmap = new QPixmap();
