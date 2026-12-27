@@ -1,0 +1,13 @@
+--- a/src/mlocale.cpp
++++ b/src/mlocale.cpp
+@@ -2879,7 +2879,9 @@
+     }
+ 
+     icu::UnicodeString currencyString = MIcuConversions::qStringToUnicodeString(currency);
+-    nf->setCurrency(currencyString.getTerminatedBuffer(), status);
++    // Newer ICU takes an empty code as "no currency", older ICU kept the one of the locale.
++    if (!currency.isEmpty())
++        nf->setCurrency(currencyString.getTerminatedBuffer(), status);
+ 
+     if (!U_SUCCESS(status)) {
+         qWarning() << "icu::NumberFormat::setCurrency failed with error"
