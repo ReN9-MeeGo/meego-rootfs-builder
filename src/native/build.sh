@@ -40,7 +40,8 @@ for p; do
     # -Werror is hopeless with a compiler 15 years newer than the code.
     find "$b/src" -name '*.pr[iof]' -exec sed -i 's/ -Werror\b//' {} +
     mkdir -p "$b/src/debian"; cp -rL "$d/debian/." "$b/src/debian/"
-    rm -f "$b"/*.deb
+    # With this stamp debhelper skips the build, also when sources changed.
+    rm -f "$b"/*.deb "$b/src/debian/debhelper-build-stamp"
     podman run --rm --arch amd64 --cap-add SYS_ADMIN -v "$here/binfmt.sh:/binfmt.sh:ro" -v "$b:/b" -v "$WORK/debs:/debs" -v "$here/../../packages-sailfish:/sailfish:ro" -v "$QT4/install:/qt4:ro" \
  -e JOBS="$JOBS" -w /b/src $IMG bash -ec '
         . /binfmt.sh
