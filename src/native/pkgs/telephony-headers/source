@@ -1,0 +1,3 @@
+# Not a package: meego-closed-compat takes headers from here.
+URL=https://github.com/ReN9-MeeGo/telephony-headers
+REV=39e37715

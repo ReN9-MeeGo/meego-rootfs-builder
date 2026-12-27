@@ -13,7 +13,7 @@ for h in cellular-qt conndui connsettings devicelock TransferUI TUIClient.h TUIT
         libicd-network-wlan-dev.h wlancond.h wlancond-dbus.h; do
     cp -r "$sdk/$h" $inc/
 done
-cp "${TELEPHONY_HEADERS:-$HOME/MeeGo/telephony-headers}"/include/contactswidgets/* $inc/contactswidgets/
+pkg_files telephony-headers include/contactswidgets | tar x -C $inc --strip-components=1
 cp "$match"/include/compat/{MNGFClient,mngfclient.h,simlock.h,contactpicker.h} $inc/
 cp "$match"/connfcdui/include/urindefrecord.h "$match"/mynokia/include/phoneactivation.h $inc/
 cp "$open"/{ContentItemsSheet,ContentItemsPage}.h $inc/

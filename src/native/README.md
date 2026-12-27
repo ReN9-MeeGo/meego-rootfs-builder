@@ -57,7 +57,6 @@ fetched by the scripts. Set these variables to where you have them:
 | `NOKIA_DEBS` | directory with Nokia's PR1.3 packages (theme files, styles, schemas) |
 | `HARMATTAN_SDK` | `usr/include` of the Harmattan sysroot in Nokia's Qt SDK |
 | `GCONF_SRC` | Debian's gconf 3.2.6-8 source files |
-| `TELEPHONY_HEADERS`, `IM_APPLET_SRC`, `SYSTEMUI_SRC` | our repos that are not published yet; needed by `meego-closed-compat` and `controlpanelapplets` |
 
 `nokia-home/` compiles and starts the reconstructed Nokia home app; see
 `notes/arm64-nokia-home.md`.
