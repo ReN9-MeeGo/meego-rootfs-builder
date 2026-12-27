@@ -57,3 +57,10 @@ For the arm64 packages see `src/native/README.md` on
 - [meegotouchhome-nokia](https://github.com/ReN9-MeeGo/meegotouchhome-nokia),
   [meegotouchhome](https://github.com/ReN9-MeeGo/meegotouchhome): the home screen
 - [mcompositor-swipe](https://github.com/ReN9-MeeGo/mcompositor-swipe): the swipe gestures
+
+## License
+
+Our scripts and sources are under the BSD 3-Clause license. See `LICENSE.BSD`.
+Files with their own license notice keep it, and patches follow the license of
+the project they change. The prebuilt packages in `packages-*/` and imported
+sources stay under their own licenses.
