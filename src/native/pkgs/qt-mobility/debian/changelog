@@ -1,0 +1,5 @@
+qt-mobility (1.2.1+210+meego1) unstable; urgency=medium
+
+  * Native arm64 build against Qt 4.8.7.
+
+ -- MeeGo rootfs builder <root@localhost>  Sun, 27 Dec 2026 12:00:00 +0000

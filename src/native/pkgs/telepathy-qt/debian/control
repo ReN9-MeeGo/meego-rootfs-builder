@@ -1,0 +1,16 @@
+Source: telepathy-qt
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev, cmake, python3:native, python3-dbus:native, libdbus-1-dev, libxml2-dev, libdbus-glib-1-dev
+
+Package: libtelepathy-qt4-2
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Telepathy client library (Qt 4.8 build)
+
+Package: libtelepathy-qt4-dev
+Architecture: arm64
+Depends: ${misc:Depends}, libtelepathy-qt4-2 (= ${binary:Version}), libqt4-meego-dev
+Description: Telepathy client library, development files (Qt 4.8 build)

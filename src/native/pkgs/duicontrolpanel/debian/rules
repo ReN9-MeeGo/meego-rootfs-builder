@@ -1,17 +1,26 @@
 #!/usr/bin/make -f
+T = $(CURDIR)/debian/tmp
+# Without CONFIG+=meego: that is the N9 variant, with plugins in their own process.
+QA = HOST_ARCH=arm64 DEFINES+=NON_MATCHING CONFIG+=DISABLE_LAUNCHER CONFIG+=APPEAR_IN_MENU INCLUDEPATH+=$(CURDIR)/debian/inc QMAKE_LFLAGS+=-Wl,--as-needed
+DIRS = lib/src briefsupplier/src declapplet qmlapplet controlpanel/src
 %:
 	dh $@ --without autoreconf
 
+# each part links with the library, so qmake and make go directory by directory
 override_dh_auto_configure:
-	cd lib/src && qmake HOST_ARCH=meego CONFIG+=meego DEFINES+=MEEGO
+	mkdir -p debian/inc && cp match/compat/sysinfo.h debian/inc/
 
 override_dh_auto_build:
-	$(MAKE) -C lib/src -j$(JOBS)
+	set -e; for d in $(DIRS); do (cd $$d && qmake $(QA) && $(MAKE) -j$(JOBS)); done
+	cd controlpanel && qmake $(QA) CONFIG+=minimal CONFIG+=NOTESTS
 
 override_dh_auto_install:
-	$(MAKE) -C lib/src install INSTALL_ROOT=$(CURDIR)/debian/tmp
-	mkdir -p debian/tmp/usr/lib/aarch64-linux-gnu
-	mv debian/tmp/usr/lib/lib*.so* debian/tmp/usr/lib/aarch64-linux-gnu/
+	set -e; for d in $(DIRS) controlpanel; do $(MAKE) -C $$d install INSTALL_ROOT=$(T); done
+	mkdir -p $(T)/usr/lib/aarch64-linux-gnu $(T)/usr/lib/aarch64-linux-gnu/qt4
+	for f in $(T)/usr/lib/lib*.so*; do [ ! -e $$f ] || mv $$f $(T)/usr/lib/aarch64-linux-gnu/; done
+	# the names that the .desktop files of other apps use
+	set -e; for n in declarative qml; do ln -s lib$$n.so $(T)/usr/lib/aarch64-linux-gnu/duicontrolpanel/applets/$$n; done
+	[ ! -d $(T)/usr/lib/qt4/imports ] || mv $(T)/usr/lib/qt4/imports $(T)/usr/lib/aarch64-linux-gnu/qt4/
 
 override_dh_auto_clean:
 

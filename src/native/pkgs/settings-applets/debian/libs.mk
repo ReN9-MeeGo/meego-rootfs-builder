@@ -1,0 +1,30 @@
+# Libraries of each target. Ours are taken from the build trees, so the order of TARGETS matters.
+TARGETS := timepicker datepicker2 conndui datacounterdialog conbtdui coninetdui connfcdui conwlandui bluetooth call counters \
+           datetime devmode displaylanguage eventfeedupdate internet location locksettings mynokia network nfc regionformat sim storage wlaniaptype
+OUR = $(foreach d,$(1),-L../$(d)/out -Wl$(COMMA)-rpath-link$(COMMA)$(CURDIR)/../$(d)/out -l$(d))
+M   := -lmeegotouchviews -lmeegotouchsettings -lmeegotouchextensions
+P   := -lduicontrolpanel
+LIBS_bluetooth         = $(P) $(call OUR,conbtdui conndui)
+LIBS_call              = $(call OUR,datacounterdialog) $(P) -ltelepathy-qt4 -lmngfclient -lcontactswidgets -lQtContacts -lcellular-qt
+LIBS_conbtdui          = $(call OUR,conndui) -lcontextprovider -ltuiclient
+LIBS_coninetdui        = $(call OUR,conndui) -laegis_certman -laegis_crypto
+LIBS_conndui           = -lconnsettings -ldbus-glib-1 -ldbus-1 -lglib-2.0 -lgobject-2.0 -lQtContacts -lQtVersit
+LIBS_connfcdui         = $(call OUR,conbtdui conndui) -lthumbnailer -lndefhelper -lcontentaction
+LIBS_conwlandui        = $(call OUR,coninetdui conndui) -lcrypto -lQtNetwork
+LIBS_counters          = $(call OUR,datacounterdialog) $(P) -ltelepathy-qt4 -lSimlockQt -lcontactswidgets -lQtContacts -lcellular-qt
+LIBS_datacounterdialog = $(P) -lcellular-qt
+LIBS_datetime          = $(call OUR,datepicker2 timepicker) $(P) -lqmsystem2 -ltimed -lcellular-qt
+LIBS_devmode           = $(P)
+LIBS_displaylanguage   = $(P) -lqmsystem2 -ltimed -lQtXml
+LIBS_eventfeedupdate   = $(P)
+LIBS_internet          = $(call OUR,coninetdui datacounterdialog conndui) $(P)
+LIBS_location          = $(P)
+LIBS_locksettings      = $(P) -lcontactswidgets -lQtContacts -ldevicelock
+LIBS_mynokia           = $(P) -lqmsystem2 -lQtSystemInfo -lphoneactivation
+LIBS_network           = $(call OUR,datacounterdialog) $(P) -lmngfclient -lcellular-qt
+LIBS_nfc               = $(call OUR,connfcdui conndui) $(P)
+LIBS_regionformat      = $(P)
+LIBS_sim               = $(P) -lSimlockQt -lQtContacts -lcellular-qt
+LIBS_storage           = $(P) -lqmsystem2
+LIBS_wlaniaptype       = $(call OUR,conwlandui coninetdui conndui) -lmngfclient -lconnsettings -lglib-2.0
+LIBS = $(LIBS_$(notdir $(CURDIR))) $(M) -lmeegotouchcore -lQtDBus -lQtGui -lQtCore

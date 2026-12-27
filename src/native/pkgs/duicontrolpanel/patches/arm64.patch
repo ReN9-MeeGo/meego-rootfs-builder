@@ -1,0 +1,63 @@
+diff --git a/controlpanel/src/service/security.cpp b/controlpanel/src/service/security.cpp
+index d614492..3331420 100644
+--- a/controlpanel/src/service/security.cpp
++++ b/controlpanel/src/service/security.cpp
+@@ -2,16 +2,14 @@
+ #include "pagefactory.h"
+ #include "dcpappletmanager.h"
+ 
+-#include <sys/creds.h>
+ #include <QString>
+ #include <DcpAppletMetadata>
+ #include <dcpdebug.h>
+ 
+ void Security::restrictTo (DcpAppletMetadata* metadata)
+ {
+-    if (!PageFactory::isInProcessApplets()) {
+-        creds_confine (qPrintable(metadata->fullBinary()));
+-    }
++    // There is no Aegis here, so there are no credentials to drop.
++    Q_UNUSED (metadata);
+ }
+ 
+ void Security::loadAppletRestricted (const QString& appletName)
+diff --git a/controlpanel/src/src.pro b/controlpanel/src/src.pro
+index 59b6494..b3b392d 100644
+--- a/controlpanel/src/src.pro
++++ b/controlpanel/src/src.pro
+@@ -39,9 +39,6 @@ DISABLE_LAUNCHER {
+ QT += network dbus
+ LIBS += -lduicontrolpanel
+ 
+-# libcreds2
+-LIBS += -lcreds
+-
+ # a fake check target so as not to stop the testing:
+ QMAKE_EXTRA_TARGETS += check
+ 
+diff --git a/lib/dcpconfig.pri b/lib/dcpconfig.pri
+index deef657..fbfaae4 100644
+--- a/lib/dcpconfig.pri
++++ b/lib/dcpconfig.pri
+@@ -30,7 +30,7 @@ meego {
+ 	DCP_DESKTOP_DIR2 = $$DCP_PREFIX/share/duicontrolpanel/desktops
+ 	DCP_DESKTOP_DIR = $$DCP_PREFIX/lib/duicontrolpanel
+ }
+-	DCP_APPLET_DIR = $$DCP_PREFIX/lib/duicontrolpanel/applets
++	DCP_APPLET_DIR = $$DCP_PREFIX/lib/aarch64-linux-gnu/duicontrolpanel/applets
+ 	DCP_UIDESC_DIR = $$DCP_PREFIX/share/duicontrolpanel/uidescriptions
+ 	DCP_TRANSLATIONS_DIR = $$DCP_PREFIX/share/l10n/meegotouch
+     DCP_CATEGORY_DIR = $$DCP_PREFIX/share/duicontrolpanel/categories
+diff --git a/lib/src/appletdb/dcpwrongapplets.cpp b/lib/src/appletdb/dcpwrongapplets.cpp
+index efd41a4..27e111f 100644
+--- a/lib/src/appletdb/dcpwrongapplets.cpp
++++ b/lib/src/appletdb/dcpwrongapplets.cpp
+@@ -52,7 +52,7 @@ backtrace_line_is_an_applet (
+         const char     **start,
+         const char     **end)
+ {
+-    *start = strstr(line, "/usr/lib/duicontrolpanel/applets/");
++    *start = strstr(line, APPLET_LIBS "/");
+     if (*start == 0)
+         return false;
+ 

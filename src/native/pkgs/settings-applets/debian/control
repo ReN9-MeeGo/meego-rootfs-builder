@@ -1,0 +1,15 @@
+Source: settings-applets
+Section: x11
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev, libmeegotouch-qt48-dev, mce-dev:native, usb-moded-dev:native, libduicontrolpanel-qt48-dev, meego-closed-compat-qt48-dev, libqtmobility-qt48-dev, libqmsystem2-qt48-dev, libtimed-qt48-dev, libthumbnailer-qt48-dev, libcontentaction-qt48-dev, contextkit-qt48-dev, libconnsettings0-dev, libtelepathy-qt4-dev, libssl-dev, libdbus-glib-1-dev, libdbus-1-dev
+
+Package: meego-settings-applets-qt48
+Architecture: arm64
+Multi-Arch: foreign
+Depends: ${shlibs:Depends}, ${misc:Depends}, duicontrolpanel-qt48
+Provides: conn-dui-settings-bt (= 0.153.1+0m8), conn-dui-settings-cell (= 0.72+0m7), conn-dui-settings-inet (= 0.150.1+0m7), conn-dui-settings-nfc (= 0.59.4+0m7), conn-dui-settings-wlan (= 0.119.1+0m8), devicelock-settingsui (= 0.8.2+0m7), duicontrolpanel-callapplet (= 0.58.0-2+0m8), duicontrolpanel-countersapplet (= 0.58.0-2+0m8), duicontrolpanel-datetimeapplet (= 0.10.8+0m7), duicontrolpanel-devmodeapplet (= 1.44+0m8), duicontrolpanel-displaylanguageapplet (= 0.11.3+0m7), duicontrolpanel-eventfeedupdateapplet (= 1.3.3-1+0m8), duicontrolpanel-networkapplet (= 0.58.0-2+0m8), duicontrolpanel-regionformatapplet (= 0.5.3+0m7), duicontrolpanel-simapplet (= 0.58.0-2+0m8), locationsettings (= 2.7-1+0m6), mcontrolpanel-storageapplet (= 0.6.4+0m7), meegotouch-controlpanelmynokiaapplet (= 1.0.1-1+0m6)
+Conflicts: conn-dui-settings-bt, conn-dui-settings-cell, conn-dui-settings-inet, conn-dui-settings-nfc, conn-dui-settings-wlan, devicelock-settingsui, duicontrolpanel-callapplet, duicontrolpanel-countersapplet, duicontrolpanel-datetimeapplet, duicontrolpanel-devmodeapplet, duicontrolpanel-displaylanguageapplet, duicontrolpanel-eventfeedupdateapplet, duicontrolpanel-networkapplet, duicontrolpanel-regionformatapplet, duicontrolpanel-simapplet, locationsettings, mcontrolpanel-storageapplet, meegotouch-controlpanelmynokiaapplet
+Replaces: conn-dui-settings-bt, conn-dui-settings-cell, conn-dui-settings-inet, conn-dui-settings-nfc, conn-dui-settings-wlan, devicelock-settingsui, duicontrolpanel-callapplet, duicontrolpanel-countersapplet, duicontrolpanel-datetimeapplet, duicontrolpanel-devmodeapplet, duicontrolpanel-displaylanguageapplet, duicontrolpanel-eventfeedupdateapplet, duicontrolpanel-networkapplet, duicontrolpanel-regionformatapplet, duicontrolpanel-simapplet, locationsettings, mcontrolpanel-storageapplet, meegotouch-controlpanelmynokiaapplet, libconnfcdui0, libdatacounterdialog0, libdatepicker2, libtimepicker0
+Description: Settings pages of MeeGo Harmattan with their libraries (Qt 4.8 build)

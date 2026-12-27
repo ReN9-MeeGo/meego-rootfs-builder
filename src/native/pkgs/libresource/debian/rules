@@ -1,0 +1,23 @@
+#!/usr/bin/make -f
+T = $(CURDIR)/debian/tmp
+L = $(T)/usr/lib/aarch64-linux-gnu
+CC = aarch64-linux-gnu-gcc
+CXX = aarch64-linux-gnu-g++ -std=gnu++98
+%:
+	dh $@ --without autoreconf
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	$(CC) -std=gnu99 -O2 -g -fPIC -w -Wno-error=implicit-function-declaration -I. -Isrc -fvisibility=hidden $$(pkg-config --cflags dbus-1 dbus-glib-1) -shared -Wl,-z,defs -Wl,-soname,libresource.so.0 -o libresource.so.0.18.0 $(addprefix src/,res-msg.c res-conn.c res-proto.c res-set.c dbus-proto.c dbus-msg.c internal-proto.c internal-msg.c) $$(pkg-config --libs dbus-1 dbus-glib-1)
+
+override_dh_auto_install:
+	install -D -m 644 libresource.so.0.18.0 $(L)/libresource.so.0.18.0
+	ln -s libresource.so.0.18.0 $(L)/libresource.so.0
+	ln -s libresource.so.0 $(L)/libresource.so
+	install -D -m 644 -t $(T)/usr/include/resource src/resource.h src/res-*.h
+
+override_dh_auto_clean:
+
+override_dh_missing:
+	dh_missing --list-missing

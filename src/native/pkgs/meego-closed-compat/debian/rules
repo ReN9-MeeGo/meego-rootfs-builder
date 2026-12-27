@@ -1,0 +1,16 @@
+#!/usr/bin/make -f
+%:
+	dh $@ --without autoreconf
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	$(MAKE) -j$(JOBS)
+
+override_dh_auto_install:
+	$(MAKE) install DESTDIR=$(CURDIR)/debian/tmp
+
+override_dh_auto_clean:
+
+override_dh_missing:
+	dh_missing --list-missing

@@ -1,0 +1,16 @@
+Source: libresource
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), libdbus-1-dev, libdbus-glib-1-dev
+
+Package: libresource0-arm64
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Resource policy protocol over D-Bus (Qt 4.8 build)
+
+Package: libresource0-dev
+Architecture: arm64
+Depends: ${misc:Depends}, libresource0-arm64 (= ${binary:Version})
+Description: Resource policy protocol over D-Bus, development files (Qt 4.8 build)

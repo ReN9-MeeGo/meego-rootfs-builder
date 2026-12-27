@@ -1,0 +1,16 @@
+Source: libqtsparql-tracker-extensions
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev, libqtsparql-qt48-dev
+
+Package: libqtsparql-tracker-extensions-qt48
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Live query models for tracker (Qt 4.8 build)
+
+Package: libqtsparql-tracker-extensions-qt48-dev
+Architecture: arm64
+Depends: ${misc:Depends}, libqtsparql-tracker-extensions-qt48 (= ${binary:Version}), libqtsparql-qt48-dev
+Description: Live query models for tracker, development files (Qt 4.8 build)

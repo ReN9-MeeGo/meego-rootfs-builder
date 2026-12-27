@@ -1,0 +1,5 @@
+meego-closed-compat (1.0+meego1) unstable; urgency=medium
+
+  * Replacements for the closed libraries that the settings pages link against.
+
+ -- MeeGo rootfs builder <root@localhost>  Sun, 27 Dec 2026 12:00:00 +0000

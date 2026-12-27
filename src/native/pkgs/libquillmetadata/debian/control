@@ -1,0 +1,16 @@
+Source: libquillmetadata
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev, libexif-dev, libexempi-dev
+
+Package: libquillmetadata1-qt48
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: EXIF and XMP metadata of images (Qt 4.8 build)
+
+Package: libquillmetadata-qt48-dev
+Architecture: arm64
+Depends: ${misc:Depends}, libquillmetadata1-qt48 (= ${binary:Version}), libqt4-meego-dev
+Description: EXIF and XMP metadata of images, development files (Qt 4.8 build)

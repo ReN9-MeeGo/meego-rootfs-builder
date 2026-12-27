@@ -1,0 +1,23 @@
+#!/usr/bin/make -f
+T = $(CURDIR)/debian/tmp
+L = $(T)/usr/lib/aarch64-linux-gnu
+CC = aarch64-linux-gnu-gcc
+CXX = aarch64-linux-gnu-g++ -std=gnu++98
+%:
+	dh $@ --without autoreconf
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	$(CC) -std=gnu99 -O2 -g -fPIC -w -DGCONF_DISABLE_DEPRECATED -Idebian/icd $$(pkg-config --cflags gobject-2.0 gconf-2.0) -shared -Wl,-z,defs -Wl,-soname,libconnsettings.so.0 -o libconnsettings.so.0.0.0 src/conn_settings.c $$(pkg-config --libs gobject-2.0 gconf-2.0)
+
+override_dh_auto_install:
+	install -D -m 644 libconnsettings.so.0.0.0 $(L)/libconnsettings.so.0.0.0
+	ln -s libconnsettings.so.0.0.0 $(L)/libconnsettings.so.0
+	ln -s libconnsettings.so.0 $(L)/libconnsettings.so
+	install -D -m 644 src/conn_settings.h $(T)/usr/include/connsettings/conn_settings.h
+
+override_dh_auto_clean:
+
+override_dh_missing:
+	dh_missing --list-missing

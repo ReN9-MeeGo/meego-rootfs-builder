@@ -1,0 +1,23 @@
+#!/usr/bin/make -f
+A = $(CURDIR)/debian/meego-settings-applets-qt48/usr/lib/aarch64-linux-gnu
+%:
+	dh $@ --without autoreconf
+
+override_dh_auto_configure override_dh_auto_clean:
+
+include debian/libs.mk
+override_dh_auto_build:
+	set -e; printf '%s\n' $(TARGETS) | xargs -P$(JOBS) -I{} $(MAKE) -C {} -f ../debian/arm64.mk objs
+	set -e; for t in $(TARGETS); do $(MAKE) -C $$t -f ../debian/arm64.mk; done
+
+# libfoo.so.N.M are libraries, plain libfoo.so are pages, wlaniaptype is a plugin of libconinetdui
+override_dh_auto_install:
+	mkdir -p $(A)/duicontrolpanel/applets $(A)/conniaptype
+	cp -a nokia-data/. debian/meego-settings-applets-qt48/
+	set -e; for t in $(TARGETS); do for f in $$t/out/*.so*; do case $$f in \
+	wlaniaptype/*) cp $$f $(A)/conniaptype/ ;; \
+	*.so) [ -L $$f ] || cp $$f $(A)/duicontrolpanel/applets/ ;; *) cp -a $$f $(A)/ ;; esac; done; done
+
+# our plugins find our own libraries in the build tree
+override_dh_shlibdeps:
+	dh_shlibdeps -l$(A) -- --ignore-missing-info

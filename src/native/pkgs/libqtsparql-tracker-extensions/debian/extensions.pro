@@ -1,0 +1,12 @@
+TEMPLATE = lib
+TARGET = qtsparqltrackerextensions
+VERSION = 0.0.0
+QT = core dbus
+DEFINES += QTSPARQLTRACKER_BUILD
+S = ../src/extensions
+HEADERS = $$S/trackerchangenotifier.h $$S/trackerchangenotifier_p.h
+SOURCES = $$files($$S/*.cpp)
+target.path = /usr/lib/aarch64-linux-gnu
+headers.files = $$S/trackerchangenotifier.h $$S/TrackerChangeNotifier $$S/trackersync.h $$S/TrackerSync
+headers.path = /usr/include/QtSparqlTrackerExtensions
+INSTALLS = target headers

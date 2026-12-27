@@ -1,0 +1,14 @@
+TEMPLATE = lib
+TARGET = qtsparqltrackerlive
+VERSION = 0.0.0
+QT = core gui
+DEFINES += QTSPARQLTRACKER_BUILD
+S = ../src/live
+INCLUDEPATH += $$S ../src/extensions /usr/include/QtSparql /usr/include/qt4/QtSparql
+LIBS += -L../x -lqtsparqltrackerextensions -lQtSparql
+HEADERS = $$S/trackerlivequery.h $$S/movablerowmodel.h $$S/ontology.h $$S/usermodifiablemodel.h
+SOURCES = $$files($$S/*.cpp)
+target.path = /usr/lib/aarch64-linux-gnu
+headers.files = $$S/trackerlivequery.h $$S/TrackerLiveQuery
+headers.path = /usr/include/QtSparqlTrackerLive
+INSTALLS = target headers

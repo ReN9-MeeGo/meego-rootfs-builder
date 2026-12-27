@@ -1,5 +1,12 @@
-duicontrolpanel (0.14.7.1+meego1) unstable; urgency=medium
+duicontrolpanel (0.14.7.1+meego3) unstable; urgency=medium
 
-  * Library only, native arm64 build of the PR1.3 version.
+  * Take the bug fixes from the sources, where NON_MATCHING turns them on.
 
- -- MeeGo rootfs builder <root@localhost>  Fri, 25 Dec 2026 12:00:00 +0000
+ -- MeeGo rootfs builder <root@localhost>  Sun, 27 Dec 2026 20:00:00 +0000
+
+duicontrolpanel (0.14.7.1+meego2) unstable; urgency=medium
+
+  * Build the whole application as on the N9, not only the library.
+  * Load native plugins from the multiarch directory.
+
+ -- MeeGo rootfs builder <root@localhost>  Sun, 27 Dec 2026 12:00:00 +0000

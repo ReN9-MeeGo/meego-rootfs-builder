@@ -1,0 +1,3 @@
+. "$here/nokia-data.sh"
+nokia_data conn-dui-settings-bt conn-dui-settings-cell conn-dui-settings-inet conn-dui-settings-nfc conn-dui-settings-wlan devicelock-settingsui duicontrolpanel-callapplet duicontrolpanel-countersapplet duicontrolpanel-datetimeapplet duicontrolpanel-devmodeapplet duicontrolpanel-displaylanguageapplet duicontrolpanel-eventfeedupdateapplet duicontrolpanel-networkapplet duicontrolpanel-regionformatapplet duicontrolpanel-simapplet locationsettings mcontrolpanel-storageapplet meegotouch-controlpanelmynokiaapplet libconnfcdui0 libdatacounterdialog0 libdatepicker2 libtimepicker0
+cp -r "$here/pkgs/settings-applets/wlaniaptype" src/

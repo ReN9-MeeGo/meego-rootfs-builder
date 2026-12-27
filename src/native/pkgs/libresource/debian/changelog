@@ -1,0 +1,5 @@
+libresource (0.28+meego1) unstable; urgency=medium
+
+  * Native arm64 build.
+
+ -- MeeGo rootfs builder <root@localhost>  Sun, 27 Dec 2026 12:00:00 +0000

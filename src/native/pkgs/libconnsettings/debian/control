@@ -1,0 +1,16 @@
+Source: libconnsettings
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), libglib2.0-dev, libgconf2-dev
+
+Package: libconnsettings0-arm64
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Internet connection settings in GConf (Qt 4.8 build)
+
+Package: libconnsettings0-dev
+Architecture: arm64
+Depends: ${misc:Depends}, libconnsettings0-arm64 (= ${binary:Version})
+Description: Internet connection settings in GConf, development files (Qt 4.8 build)

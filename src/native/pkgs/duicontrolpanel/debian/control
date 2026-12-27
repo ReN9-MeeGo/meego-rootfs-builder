@@ -3,7 +3,7 @@ Section: libs
 Priority: optional
 Maintainer: MeeGo rootfs builder <root@localhost>
 Standards-Version: 4.7.0
-Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev, libmeegotouch-qt48-dev
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev, libmeegotouch-qt48-dev, meego-closed-compat-qt48-dev
 
 Package: libduicontrolpanel0-qt48
 Architecture: arm64
@@ -12,5 +12,14 @@ Description: MeeGo Touch control panel library (Qt 4.8 build)
 
 Package: libduicontrolpanel-qt48-dev
 Architecture: arm64
-Depends: ${shlibs:Depends}, ${misc:Depends}, libduicontrolpanel0-qt48 (= ${binary:Version}), libmeegotouch-qt48-dev
+Depends: ${misc:Depends}, libduicontrolpanel0-qt48 (= ${binary:Version}), libmeegotouch-qt48-dev
 Description: MeeGo Touch control panel library, development files (Qt 4.8 build)
+
+Package: duicontrolpanel-qt48
+Architecture: arm64
+Multi-Arch: foreign
+Depends: ${shlibs:Depends}, ${misc:Depends}, libduicontrolpanel0-qt48 (= ${binary:Version})
+Provides: duicontrolpanel (= 0.14.7.1+0m7)
+Conflicts: duicontrolpanel
+Replaces: duicontrolpanel
+Description: MeeGo Settings application (Qt 4.8 build)

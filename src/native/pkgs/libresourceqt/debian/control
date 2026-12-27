@@ -1,0 +1,16 @@
+Source: libresourceqt
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev, libdbus-1-dev, libresource0-dev
+
+Package: libresourceqt1-qt48
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Qt client of the resource policy (Qt 4.8 build)
+
+Package: libresourceqt-qt48-dev
+Architecture: arm64
+Depends: ${misc:Depends}, libresourceqt1-qt48 (= ${binary:Version}), libqt4-meego-dev, libresource0-dev
+Description: Qt client of the resource policy, development files (Qt 4.8 build)

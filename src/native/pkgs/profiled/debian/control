@@ -1,0 +1,16 @@
+Source: profiled
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), libdbus-1-dev, libdbus-glib-1-dev
+
+Package: libprofile0-arm64
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Client library of the profile daemon (Qt 4.8 build)
+
+Package: libprofile-dev
+Architecture: arm64
+Depends: ${misc:Depends}, libprofile0-arm64 (= ${binary:Version})
+Description: Client library of the profile daemon, development files (Qt 4.8 build)

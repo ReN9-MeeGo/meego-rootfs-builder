@@ -1,0 +1,15 @@
+#!/usr/bin/make -f
+A = $(CURDIR)/debian/meegotouch-controlpanelapplets-qt48/usr/lib/aarch64-linux-gnu
+%:
+	dh $@ --without autoreconf
+
+override_dh_auto_configure override_dh_auto_clean:
+
+PAGES = $(basename $(notdir $(wildcard units/*.mk)))
+override_dh_auto_build:
+	set -e; for t in $(PAGES); do $(MAKE) -j$(JOBS) -f debian/open.mk T=$$t; done
+
+override_dh_auto_install:
+	mkdir -p $(A)/duicontrolpanel/applets
+	cp -a nokia-data/. debian/meegotouch-controlpanelapplets-qt48/
+	cp out/*/*.so $(A)/duicontrolpanel/applets/

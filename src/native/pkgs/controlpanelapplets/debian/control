@@ -1,0 +1,15 @@
+Source: controlpanelapplets
+Section: x11
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev, libmeegotouch-qt48-dev, mce-dev:native, usb-moded-dev:native, libduicontrolpanel-qt48-dev, meego-closed-compat-qt48-dev, libqtmobility-qt48-dev, libqmsystem2-qt48-dev, libtimed-qt48-dev, libthumbnailer-qt48-dev, libcontentaction-qt48-dev, libqtsparql-qt48-dev, libqtsparql-tracker-extensions-qt48-dev, libquillimagefilter-qt48-dev, libresourceqt-qt48-dev, libprofile-dev, libgstreamer1.0-dev, libgconf2-dev
+
+Package: meegotouch-controlpanelapplets-qt48
+Architecture: arm64
+Multi-Arch: foreign
+Depends: ${shlibs:Depends}, ${misc:Depends}, duicontrolpanel-qt48
+Provides: duicontrolpanel-aboutapplet (= 0.21.13-1+0m8), duicontrolpanel-batteryapplet (= 0.21.13-1+0m8), duicontrolpanel-displayapplet (= 0.21.13-1+0m8), duicontrolpanel-offlineapplet (= 0.21.13-1+0m8), duicontrolpanel-resetapplet (= 0.21.13-1+0m8), duicontrolpanel-soundsettingsapplet (= 0.21.13-1+0m8), duicontrolpanel-usbapplet (= 0.21.13-1+0m8), duicontrolpanel-wallpaperapplet (= 0.21.13-1+0m8), duicontrolpanel-privatemodeapplet (= 1.3.2-1+0m8), meego-im-settings-applet (= 0.80.13+0m8)
+Conflicts: duicontrolpanel-aboutapplet, duicontrolpanel-batteryapplet, duicontrolpanel-displayapplet, duicontrolpanel-offlineapplet, duicontrolpanel-resetapplet, duicontrolpanel-soundsettingsapplet, duicontrolpanel-usbapplet, duicontrolpanel-wallpaperapplet, duicontrolpanel-privatemodeapplet, meego-im-settings-applet
+Replaces: duicontrolpanel-aboutapplet, duicontrolpanel-batteryapplet, duicontrolpanel-displayapplet, duicontrolpanel-offlineapplet, duicontrolpanel-resetapplet, duicontrolpanel-soundsettingsapplet, duicontrolpanel-usbapplet, duicontrolpanel-wallpaperapplet, duicontrolpanel-privatemodeapplet, meego-im-settings-applet
+Description: Open settings pages of MeeGo Harmattan (Qt 4.8 build)

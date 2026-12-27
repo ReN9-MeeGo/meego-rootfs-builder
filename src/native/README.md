@@ -9,6 +9,14 @@ forky, on top of the Qt 4.8.7 tree from `../qt4`:
                system-ui duicontrolpanel maemo-meegotouch-interfaces \
                mcompositor-swipe meegotouchhome-nokia
 
+For the Settings app, after those:
+
+    ./build.sh qt-mobility libqtsparql libqtsparql-tracker-extensions \
+               libconnsettings profiled libresource libresourceqt \
+               libquillmetadata quillimagefilter telepathy-qt \
+               meego-closed-compat duicontrolpanel \
+               settings-applets controlpanelapplets
+
 That is the dependency order. Debs go to `$WORK/debs` (default
 `~/MeeGo/meego-arm64/debs`), logs to `$WORK/build/PKG/build.log`. `-k` resumes
 a build without unpacking again. Independent packages can be built in parallel.
@@ -27,7 +35,10 @@ a build without unpacking again. Independent packages can be built in parallel.
 | qmsystem2 (no bme, no sysinfo) | 1.4.3 | 1.4.3 |
 | libthumbnailer | 0.1.20 | 0.1.20 |
 | system-ui (libnotificationsystem only) | 1.3.2 | 1.3.2-1 |
-| duicontrolpanel (library only) | 0.14.7.1 | 0.14.7.1 |
+| duicontrolpanel (app and library) | 0.14.7.1 | 0.14.7.1 |
+| controlpanelapplets (open pages) | 0.21.13 | 0.21.13 |
+| settings-applets (closed pages and their libraries) | reconstructed | closed |
+| meego-closed-compat (stand-ins for closed libraries) | ours | closed |
 | maemo-meegotouch-interfaces (calendar only) | generated | 0.3.51-1 |
 | mcompositor-swipe | reconstructed | 0.4.30-2 (closed) |
 | meegotouchhome-nokia | reconstructed | 1.3.3-1 (closed) |
@@ -54,6 +65,39 @@ files from the DVD image on SourceForge; without arguments it lists them.
 - The CSS cache holds raw structs, so arm64 uses `/var/cache/meegotouch-arm64`.
 - Libraries and plugins live in `/usr/lib/aarch64-linux-gnu`. armhf plugins
   (applets, status menu extensions) cannot be loaded by these binaries.
+
+## Settings app
+
+Arm64 plugins are in `/usr/lib/aarch64-linux-gnu/duicontrolpanel/applets`. The
+`.desktop` files stay in `/usr/lib/duicontrolpanel`. Styles, schemas and scripts
+are taken from Nokia's packages at build time by `nokia-data.sh` (`NOKIA_DEBS`).
+
+The fixes of Nokia's bugs and other improvements are in the reconstructed sources,
+behind `#ifdef NON_MATCHING`. These packages define it; without it the sources
+stay byte-matching. Only the 64-bit changes are patches, in
+`pkgs/{duicontrolpanel,settings-applets}/patches`.
+
+Nokia's shared styles give many sizes in pixels of the N9. `scripts/theme-px-to-mm.py`
+turns them into mm when the rootfs is built (10 px = 1 mm at 254 ppi), and
+libmeegotouch scales image corners and slider images with the ppi.
+
+`pkgs/settings-applets/wlaniaptype` is the Wi-Fi plugin of the internet page
+(`/usr/lib/aarch64-linux-gnu/conniaptype`). It is written after Nokia's closed
+`libwlaniaptype.so` and is not byte-matching. The armhf connection dialogs
+(`conndlgs`) still need Nokia's armhf plugin.
+
+Known limits:
+
+- Battery level and times: `libqmsystem2` is built without Nokia's bme, so the page shows 0 %.
+- No certificates page (needs the closed `libaegis_certman_ui`); WAPI lists no certificates.
+- Wallpaper cannot open the gallery picker; the contact and content pickers are stubs.
+- My Nokia is unsupported and sends no SMS.
+- `/usr/bin/conndlgs` and the status menu extensions are still armhf, so Sounds has no profile and volume bar.
+- Text input shows no rows from the keyboard plugins (Swype, error correction): those are armhf.
+- QML pages work, but `com.nokia.meego` (Qt Components) is not built for arm64, so pages that import it show an error.
+- `categoryPage` over D-Bus shows a black page for a category with a single page (Sounds), as on the N9. Tapping it in the app works.
+- Device lock has no page of the remote lock service, which Nokia closed.
+- Pages that belong to armhf apps (calendar, contacts, gallery, videos) cannot be loaded.
 
 ## Test
 

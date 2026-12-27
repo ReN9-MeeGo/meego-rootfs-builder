@@ -1,0 +1,16 @@
+Source: libqtsparql
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev
+
+Package: libqtsparql0-qt48
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: SPARQL access for Qt, with the tracker D-Bus driver (Qt 4.8 build)
+
+Package: libqtsparql-qt48-dev
+Architecture: arm64
+Depends: ${misc:Depends}, libqtsparql0-qt48 (= ${binary:Version}), libqt4-meego-dev
+Description: SPARQL access for Qt, with the tracker D-Bus driver, development files (Qt 4.8 build)

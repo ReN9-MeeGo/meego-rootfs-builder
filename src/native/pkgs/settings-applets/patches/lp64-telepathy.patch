@@ -1,0 +1,171 @@
+diff --git a/call/src/anonymity.cpp b/call/src/anonymity.cpp
+index 2903adf..22a47b4 100644
+--- a/call/src/anonymity.cpp
++++ b/call/src/anonymity.cpp
+@@ -1,13 +1,13 @@
+ #include "anonymity.h"
+ 
+-#include <TelepathyQt4/AccountFactory>
+-#include <TelepathyQt4/AccountPropertyFilter>
+-#include <TelepathyQt4/AccountSet>
+-#include <TelepathyQt4/ChannelFactory>
+-#include <TelepathyQt4/ConnectionFactory>
+-#include <TelepathyQt4/ContactFactory>
+-#include <TelepathyQt4/PendingReady>
+-#include <TelepathyQt4/PendingStringList>
++#include <TelepathyQt/AccountFactory>
++#include <TelepathyQt/AccountPropertyFilter>
++#include <TelepathyQt/AccountSet>
++#include <TelepathyQt/ChannelFactory>
++#include <TelepathyQt/ConnectionFactory>
++#include <TelepathyQt/ContactFactory>
++#include <TelepathyQt/PendingReady>
++#include <TelepathyQt/PendingStringList>
+ #include "debug.h"
+ 
+ const char *ANONYMITYIF = "org.freedesktop.Telepathy.Connection.Interface.Anonymity.AnonymityModes";
+diff --git a/call/src/anonymity.h b/call/src/anonymity.h
+index d6d5230..ccbb80e 100644
+--- a/call/src/anonymity.h
++++ b/call/src/anonymity.h
+@@ -2,9 +2,9 @@
+ #define ANONYMITY_H
+ 
+ #include <QObject>
+-#include <TelepathyQt4/Account>
+-#include <TelepathyQt4/AccountManager>
+-#include <TelepathyQt4/PendingOperation>
++#include <TelepathyQt/Account>
++#include <TelepathyQt/AccountManager>
++#include <TelepathyQt/PendingOperation>
+ 
+ // caller id setting of the ring account
+ class Anonymity : public QObject    // sizeof 0x14
+diff --git a/coninetdui/src/internetaccesspointfactory.cpp b/coninetdui/src/internetaccesspointfactory.cpp
+index 333fb7e..cd3386f 100644
+--- a/coninetdui/src/internetaccesspointfactory.cpp
++++ b/coninetdui/src/internetaccesspointfactory.cpp
+@@ -16,7 +16,7 @@
+ #include <QSet>
+ #include <QStringList>
+ 
+-#define PLUGIN_DIRECTORY "/usr/lib/conniaptype"
++#define PLUGIN_DIRECTORY "/usr/lib/aarch64-linux-gnu/conniaptype"
+ #define CONTROL_PANEL_SERVICE "com.nokia.DuiControlPanel"
+ #define CONTROL_PANEL_INTERFACE "com.nokia.DuiControlPanelIf"
+ #define BACKUP_PREFIX "backup-"
+diff --git a/conwlandui/src/wapicertificatemodel.cpp b/conwlandui/src/wapicertificatemodel.cpp
+index 6303b9f..4970122 100644
+--- a/conwlandui/src/wapicertificatemodel.cpp
++++ b/conwlandui/src/wapicertificatemodel.cpp
+@@ -1,4 +1,61 @@
+ #include "wapicertificatemodel.h"
++#ifdef QT_NO_OPENSSL
++// This Qt has no certificate classes: the list has only "none".
++
++namespace ConnUi {
++
++class WapiCertificateModelPrivate
++{
++public:
++    WapiCertificateModel::Filter filter;
++};
++
++WapiCertificateModel::WapiCertificateModel(QObject *parent)
++    : QAbstractTableModel(parent),
++      d_ptr(new WapiCertificateModelPrivate)
++{
++    d_ptr->filter = AllCertificates;
++}
++
++WapiCertificateModel::~WapiCertificateModel()
++{
++    delete d_ptr;
++}
++
++int WapiCertificateModel::rowCount(const QModelIndex &parent) const
++{
++    return parent.isValid() ? 0 : 1;
++}
++
++int WapiCertificateModel::columnCount(const QModelIndex &parent) const
++{
++    return parent.isValid() ? 0 : 2;
++}
++
++QVariant WapiCertificateModel::data(const QModelIndex &index, int role) const
++{
++    if (role != Qt::DisplayRole || index.parent().isValid() || index.row() != 0 || index.column() != Name)
++        return QVariant();
++    return qtTrId("qtn_conn_none");
++}
++
++void WapiCertificateModel::setUserCertificateFilter(const QByteArray &)
++{
++}
++
++void WapiCertificateModel::setFilter(WapiCertificateModel::Filter filter)
++{
++    d_ptr->filter = filter;
++}
++
++WapiCertificateModel::Filter WapiCertificateModel::filter() const
++{
++    return d_ptr->filter;
++}
++
++}
++#else
++#include "wapicertificatemodel.h"
+ #include <openssl/x509.h>
+ #include <QDir>
+ #include <QFile>
+@@ -204,3 +261,4 @@ WapiCertificateModel::Filter WapiCertificateModel::filter() const
+ }
+ 
+ }
++#endif
+diff --git a/datepicker2/src/datepicker.cpp b/datepicker2/src/datepicker.cpp
+index 062729e..afbf0a8 100644
+--- a/datepicker2/src/datepicker.cpp
++++ b/datepicker2/src/datepicker.cpp
+@@ -877,7 +877,7 @@ void DatePickerPrivate::readCalendarDefaults()
+         int days = 0;
+         for (int day = 1; day < localeCalendar.daysInWeek() + 1; ++day) {
+             int bit = 1 << (day - 1);
+-            if (localeCalendar.getDayOfWeekType(MLocale::Weekday(day)) == MCalendar::WorkingDay)
++            if (localeCalendar.getDayOfWeekType(MLocale::Weekday(day)) == MLocale::WeekdayTypeWeekday)
+                 days |= bit;
+             else
+                 days &= ~bit;
+diff --git a/network/src/networkwidget.cpp b/network/src/networkwidget.cpp
+index b774f97..aa93864 100644
+--- a/network/src/networkwidget.cpp
++++ b/network/src/networkwidget.cpp
+@@ -167,7 +167,7 @@ void NetworkWidget::dataCounterButtonReleased()
+ 
+ void NetworkWidget::showSimItem(bool show)
+ {
+-    TRACE << show << int(m_simItem);
++    TRACE << show << quintptr(m_simItem);
+     if (!show && !m_simItem)
+         return;
+     if (!show) {
+@@ -233,7 +233,7 @@ void NetworkWidget::activateSimPressed()
+ 
+ void NetworkWidget::showInfoWidget(bool show)
+ {
+-    TRACE << show << int(m_infoWidget);
++    TRACE << show << quintptr(m_infoWidget);
+     if (!show && !m_infoWidget)
+         return;
+     if (!show) {
+@@ -264,7 +264,7 @@ void NetworkWidget::initDataContainer()
+ 
+ void NetworkWidget::showDivider(bool show)
+ {
+-    TRACE << show << int(m_divider);
++    TRACE << show << quintptr(m_divider);
+     if (!show && !m_divider)
+         return;
+     if (!show) {

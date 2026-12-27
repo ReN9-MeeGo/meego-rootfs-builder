@@ -1,0 +1,16 @@
+Source: qt-mobility
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev, libx11-dev, libxrandr-dev, libblkid-dev, libudev-dev
+
+Package: libqtmobility-qt48
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Qt Mobility: contacts, versit and system information (Qt 4.8 build)
+
+Package: libqtmobility-qt48-dev
+Architecture: arm64
+Depends: ${misc:Depends}, libqtmobility-qt48 (= ${binary:Version}), libqt4-meego-dev
+Description: Qt Mobility: contacts, versit and system information, development files (Qt 4.8 build)

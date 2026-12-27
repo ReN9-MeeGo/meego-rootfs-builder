@@ -1,0 +1,22 @@
+#!/usr/bin/make -f
+T = $(CURDIR)/debian/tmp
+L = $(T)/usr/lib/aarch64-linux-gnu
+CC = aarch64-linux-gnu-gcc
+CXX = aarch64-linux-gnu-g++ -std=gnu++98
+%:
+	dh $@ --without autoreconf
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	$(MAKE) CC=$(CC) libprofile.so.0
+
+override_dh_auto_install:
+	install -D -m 755 libprofile.so.0 $(L)/libprofile.so.0
+	ln -s libprofile.so.0 $(L)/libprofile.so
+	install -D -m 644 -t $(T)/usr/include/profiled libprofile.h profileval.h
+
+override_dh_auto_clean:
+
+override_dh_missing:
+	dh_missing --list-missing

@@ -1,0 +1,26 @@
+#!/usr/bin/make -f
+T = $(CURDIR)/debian/tmp
+L = $(T)/usr/lib/aarch64-linux-gnu
+CC = aarch64-linux-gnu-gcc
+CXX = aarch64-linux-gnu-g++ -std=gnu++98
+%:
+	dh $@ --without autoreconf
+
+override_dh_auto_configure:
+	mkdir -p x l
+	cp debian/extensions.pro x/ && cp debian/live.pro l/
+	cd x && qmake
+	cd l && qmake
+
+override_dh_auto_build:
+	$(MAKE) -C x -j$(JOBS)
+	$(MAKE) -C l -j$(JOBS)
+
+override_dh_auto_install:
+	$(MAKE) -C x install INSTALL_ROOT=$(T)
+	$(MAKE) -C l install INSTALL_ROOT=$(T)
+
+override_dh_auto_clean:
+
+override_dh_missing:
+	dh_missing --list-missing

@@ -1,0 +1,11 @@
+settings-applets (1.0+meego2) unstable; urgency=medium
+
+  * Take the bug fixes from the sources, where NON_MATCHING turns them on.
+
+ -- MeeGo rootfs builder <root@localhost>  Sun, 27 Dec 2026 20:00:00 +0000
+
+settings-applets (1.0+meego1) unstable; urgency=medium
+
+  * First arm64 build, with fixes for bugs of the original.
+
+ -- MeeGo rootfs builder <root@localhost>  Sun, 27 Dec 2026 12:00:00 +0000

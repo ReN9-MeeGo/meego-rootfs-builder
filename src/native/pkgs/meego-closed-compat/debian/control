@@ -1,0 +1,18 @@
+Source: meego-closed-compat
+Section: libs
+Priority: optional
+Maintainer: MeeGo rootfs builder <root@localhost>
+Standards-Version: 4.7.0
+Build-Depends: debhelper-compat (= 13), qt4-meego-cross-tools, libqt4-meego-dev, libmeegotouch-qt48-dev, libqtmobility-qt48-dev
+
+Package: meego-closed-compat-qt48
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Replacements for closed Nokia libraries (Qt 4.8 build)
+ Clients of csd, simlockd, the device lock, the transfer UI and ngfd, and
+ small stand-ins for contacts, content manager, certificates and registration.
+
+Package: meego-closed-compat-qt48-dev
+Architecture: arm64
+Depends: ${misc:Depends}, meego-closed-compat-qt48 (= ${binary:Version}), libmeegotouch-qt48-dev, libqtmobility-qt48-dev, libdbus-1-dev, libglib2.0-dev, libssl-dev, libexpat1-dev
+Description: Replacements for closed Nokia libraries, development files (Qt 4.8 build)
