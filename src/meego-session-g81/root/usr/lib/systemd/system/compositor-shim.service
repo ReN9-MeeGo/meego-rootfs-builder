@@ -1,0 +1,13 @@
+[Unit]
+Description=Display power service for mce (org.nemomobile.compositor)
+Requires=dbus.service
+# Not Before=mce.service: mce runs before basic.target, so that is a cycle.
+After=dbus.service
+
+[Service]
+ExecStart=/usr/sbin/compositor-shim
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

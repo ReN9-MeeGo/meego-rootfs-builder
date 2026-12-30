@@ -1,0 +1,125 @@
+MVirtualKeyboardStyle {
+   font-color: $FONT_COLOR_KEYBOARD;
+}
+
+NotificationStyle {
+   background-image: "meegotouch-keyboard-change-mask" 15px 15px 15px 15px;
+}
+
+MImAbstractKeyAreaStyle {
+   font-color: $FONT_COLOR_KEYBOARD;
+}
+
+MToolbarLabelStyle {
+   color: $COLOR_SECONDARY_FOREGROUND;
+}
+
+#ExtendedKeys {
+   font-color: $COLOR_FOREGROUND;
+
+   key-pressed-font-color: $COLOR_FOREGROUND;
+   key-selected-font-color: $COLOR_FOREGROUND;
+   key-disabled-font-color: $COLOR_FOREGROUND;
+   key-highlighted-font-color: $COLOR_FOREGROUND;
+
+   enable-overlay-mode: true;
+   commit-previous-key-on-press: false;
+}
+
+MKeyboardMagnifierStyle.Landscape {
+   safety-margin-left:  -6px;
+   safety-margin-right: -6px;
+}
+
+MKeyboardMagnifierStyle.Portrait {
+   safety-margin-left:  -6px;
+   safety-margin-right: -6px;
+}
+
+MImCorrectionCandidateItemStyle {
+   font-color: $COLOR_FOREGROUND;
+}
+
+/* Portrait widths scaled from the N9's 480 px. */
+
+MImAbstractKeyAreaStyle.Portrait {
+    key-width-medium-fixed: 32px;
+    key-width-large-fixed: 44px;
+    key-width-x-large-fixed: 83px;
+    key-width-xx-large-fixed: 108px;
+    key-margin-left: 3px;
+    key-margin-right: 3px;
+    padding-left: 3px;
+    padding-right: 3px;
+    size: 384 -1;
+}
+
+MImAbstractKeyAreaStyle.Portrait:keys14 {
+    key-width-medium-fixed: 117px;
+    key-width-large-fixed: 241px;
+    padding-left: 8px;
+    padding-right: 9px;
+}
+
+MImAbstractKeyAreaStyle.Portrait:keys35 {
+    key-width-x-large-fixed: 51px;
+    key-width-xx-large-fixed: 89px;
+}
+
+MImAbstractKeyAreaStyle.Portrait:keys36 {
+    key-width-large-fixed: 70px;
+    key-width-x-large-fixed: 89px;
+    key-width-xx-large-fixed: 89px;
+}
+
+MImAbstractKeyAreaStyle.Portrait:keys37 {
+    key-width-large-fixed: 51px;
+    key-width-x-large-fixed: 89px;
+    key-width-xx-large-fixed: 70px;
+}
+
+MImAbstractKeyAreaStyle.Portrait:keys38 {
+    key-width-medium-fixed: 30px;
+    key-width-large-fixed: 48px;
+    key-width-x-large-fixed: 65px;
+    key-width-xx-large-fixed: 83px;
+    key-margin-left: 2px;
+    key-margin-right: 2px;
+    padding-left: 0px;
+    padding-right: 0px;
+}
+
+MImAbstractKeyAreaStyle.Portrait:keys39 {
+    key-width-medium-fixed: 30px;
+    key-width-x-large-fixed: 48px;
+    key-width-xx-large-fixed: 100px;
+    key-margin-left: 2px;
+    key-margin-right: 2px;
+    padding-left: 0px;
+    padding-right: 0px;
+}
+
+MImAbstractKeyAreaStyle.Portrait:keys40 {
+    key-width-medium-fixed: 30px;
+    key-width-large-fixed: 48px;
+    key-width-x-large-fixed: 100px;
+    key-width-xx-large-fixed: 83px;
+    key-margin-left: 2px;
+    key-margin-right: 2px;
+    padding-left: 0px;
+    padding-right: 0px;
+}
+
+MImAbstractKeyAreaStyle.Portrait:keys45 {
+    key-width-x-large-fixed: 70px;
+}
+
+MImAbstractKeyAreaStyle.Portrait:keys47 {
+    key-width-x-large-fixed: 70px;
+}
+
+MImAbstractKeyAreaStyle.Portrait:hebrew {
+    key-width-large-fixed: 70px;
+    key-width-x-large-fixed: 89px;
+    key-width-xx-large-fixed: 128px;
+}

@@ -1,0 +1,9 @@
+[Unit]
+Description=Battery state for MeeGo (Nokia bme protocol)
+
+[Service]
+ExecStart=/usr/sbin/bme-shim
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

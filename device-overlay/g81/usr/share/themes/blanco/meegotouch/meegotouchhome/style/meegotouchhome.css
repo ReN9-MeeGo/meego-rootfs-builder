@@ -1,0 +1,38 @@
+/* G81 launcher: 3 columns on the 3.88" 384x854 panel (target 241 ppi).
+ * Stock N9 cells are 11.2 mm, which leaves a third of a column empty on the
+ * right. Cells and icons scale up by 13.2/11.2 so 3 cells fill the width,
+ * and side padding centres the left-aligned flow. */
+
+SwipeLauncherButtonStyle {
+    minimum-size: 13.2mm 13.9mm;
+    preferred-size: 13.2mm 13.9mm;
+    maximum-size: 13.2mm 13.9mm;
+    icon-size: 9.4mm 9.4mm;
+    close-button-position: 7.1mm -2.4mm;
+}
+
+/* Must match the launcher button size. */
+MWidgetStyle#LauncherPlaceholderItem {
+    minimum-size: 13.2mm 13.9mm;
+    preferred-size: 13.2mm 13.9mm;
+    maximum-size: 13.2mm 13.9mm;
+}
+
+MWidgetStyle#SwipeLauncherPannedWidget.Portrait {
+    padding-left: 1.3mm;
+    padding-right: 1.3mm;
+}
+
+/* Nokia's pages are 81.8 mm high, the N9 screen without its status bar.
+ * Here that space is 86.4 mm (820 px); the fifth row was cut otherwise. */
+LauncherStyle.Portrait {
+    minimum-size: 100% 86.4mm;
+    preferred-size: 100% 86.4mm;
+    maximum-size: 100% 86.4mm;
+}
+
+MPannableWidgetStyle#SwipePage.Portrait {
+    minimum-size: 100% 86.4mm;
+    preferred-size: 100% 86.4mm;
+    maximum-size: 100% 86.4mm;
+}

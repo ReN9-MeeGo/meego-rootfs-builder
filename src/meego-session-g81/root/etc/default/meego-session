@@ -1,0 +1,7 @@
+# comp: compositor on the GPU, apps in software. full: all on the GPU. soft: no GPU.
+MEEGO_GPU=comp
+ORIENTATION=G81
+MEEGO_LANG=en_US
+TOUCHSCREEN_DEVICE_NAME=mtk-tpd
+# 0-255, set when X starts
+BACKLIGHT=60

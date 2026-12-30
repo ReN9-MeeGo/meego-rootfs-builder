@@ -1,0 +1,17 @@
+[Unit]
+Description=MeeGo application launcher
+Requires=meego-setup.service
+After=meego-setup.service mthemedaemon.service
+PartOf=meego-session.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+ExecStart=/usr/bin/applauncherd
+# The apps run in this unit; one of them dying is not our failure.
+OOMPolicy=continue
+# Its package trigger sends SIGHUP. If that comes too early it dies, and systemd calls it a clean exit.
+Restart=always
+RestartSec=1
+# Some of them ignore SIGTERM.
+TimeoutStopSec=3

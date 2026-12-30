@@ -1,0 +1,16 @@
+[Unit]
+Description=Nokia volume and audio permission services on PulseAudio
+Requires=meego-setup.service
+Wants=pulseaudio.service
+After=meego-setup.service pulseaudio.service 
+PartOf=meego-session.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+# Apps without a role share the volume that the volume keys change.
+Environment=PULSE_PROP=media.role=multimedia
+ExecStart=/usr/sbin/audio-shim
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=3

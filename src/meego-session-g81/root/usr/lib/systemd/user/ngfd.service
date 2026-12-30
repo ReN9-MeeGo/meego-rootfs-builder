@@ -1,0 +1,15 @@
+[Unit]
+Description=Event sounds and ringtones
+Requires=meego-setup.service
+Wants=pulseaudio.service
+After=meego-setup.service pulseaudio.service audio-shim.service
+PartOf=meego-session.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Environment=PULSE_DBUS_SERVER=unix:path=%t/pulse/dbus-socket
+ExecStart=/usr/bin/ngfd
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=3

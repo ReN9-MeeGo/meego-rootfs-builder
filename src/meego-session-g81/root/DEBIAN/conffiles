@@ -1,0 +1,5 @@
+/etc/default/meego-session
+/etc/dbus-1/system.d/g81-meego-dbus.conf
+/etc/pulse/default.pa.d/meego.pa
+/etc/systemd/logind.conf.d/50-mce-powerkey.conf
+/etc/systemd/system/mce.service

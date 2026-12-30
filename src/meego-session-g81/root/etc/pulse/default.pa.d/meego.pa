@@ -1,0 +1,2 @@
+# ngfd sets the volume of its roles over PulseAudio's own D-Bus socket.
+load-module module-dbus-protocol

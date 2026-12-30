@@ -1,0 +1,22 @@
+[Unit]
+Description=X server for MeeGo
+ConditionPathExists=!/etc/meego-no-autostart
+After=systemd-udev-settle.service systemd-user-sessions.service
+# The Sailfish container uses the same screen.
+Conflicts=sfos-g81.service
+StartLimitIntervalSec=120
+StartLimitBurst=4
+
+[Service]
+EnvironmentFile=/etc/default/meego-session
+# Mesa needs BGRA pixels, the framebuffer starts in RGBA.
+ExecStartPre=/usr/bin/python3 /usr/libexec/meego/fbbgra.py
+ExecStart=/usr/bin/Xorg :0 -nolisten tcp -noreset
+ExecStartPost=/bin/sh -c 'until xdpyinfo -display :0 >/dev/null 2>&1; do sleep 0.2; done'
+ExecStartPost=/bin/sh -c 'echo ${BACKLIGHT} > /sys/class/leds/lcd-backlight/brightness'
+TimeoutStartSec=30
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

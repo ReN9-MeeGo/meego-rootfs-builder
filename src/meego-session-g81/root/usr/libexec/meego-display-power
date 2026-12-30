@@ -1,0 +1,10 @@
+#!/bin/sh
+# Panel hook for compositor-shim: on|off. Backlight 0 switches the LCD lamp off.
+# mce sets its own level right after "on".
+led=/sys/class/leds/lcd-backlight/brightness
+[ -f /etc/default/meego-session ] && . /etc/default/meego-session
+case "$1" in
+  off) echo 0 > $led ;;
+  on)  [ "$(cat $led)" != 0 ] || echo "${BACKLIGHT:-60}" > $led ;;
+  *)   echo "usage: $0 on|off" >&2; exit 2 ;;
+esac

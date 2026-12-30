@@ -1,0 +1,6 @@
+Package: meego-session-g81
+Version: 1.10
+Architecture: armhf
+Maintainer: MeeGo rebuild <root@localhost>
+Depends: systemd (>= 249), dbus-user-session, python3-minimal, x11-utils, xserver-xorg-core, gconf2, pulseaudio, libpulse-mainloop-glib0, ngfd (>= 1.4), meego-ui-tones, meego-im-uiserver, meego-im-context, meego-keyboard, mce (>= 1.122), dsme (>= 0.84), mce-tools
+Description: systemd units for the MeeGo session on the G81

@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+[ "$1" = configure ] || exit 0
+# The user manager of root must run without a login.
+mkdir -p /var/lib/systemd/linger; touch /var/lib/systemd/linger/root
+systemd-tmpfiles --create meego-session.conf || true
+# Nokia's file is readable by root only, and dbus-daemon runs as messagebus.
+[ ! -f /etc/dbus-1/system.d/dsme.conf ] || chmod 644 /etc/dbus-1/system.d/dsme.conf
+systemctl daemon-reload || true
+systemctl enable compositor-shim.service bme-shim.service meego-xorg.service meego-session.service
+systemctl kill -s HUP systemd-logind || true
+systemctl restart compositor-shim.service || true
+systemctl start user@0.service && systemctl --user daemon-reload || true

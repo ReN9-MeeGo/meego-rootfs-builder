@@ -1,0 +1,4 @@
+#!/bin/sh
+[ "$1" = remove ] || exit 0
+systemctl disable --now meego-session.service meego-xorg.service bme-shim.service compositor-shim.service || true
+rm -f /var/lib/systemd/linger/root

@@ -39,6 +39,7 @@ known passwords (`root:root`, `user:user`), so do not expose them to a network.
 | `main` | armhf rootfs on Debian bookworm |
 | `multilib-forky` | arm64 Debian forky base, armhf only for MeeGo's prebuilt programs |
 | `titan-native` | MeeGo booted directly on the Titan 2 Elite from slot b |
+| `g81` | G81 "18 Pro Max" (MT6580): session, device files; see `notes/g81.md` |
 | `droidmedia-remote` | camera through the phone's Android media service |
 | `qt4-arm64` | Qt 4.8.7 for arm64 |
 | `meego-arm64` | MeeGo Touch libraries and open home screen for arm64 |

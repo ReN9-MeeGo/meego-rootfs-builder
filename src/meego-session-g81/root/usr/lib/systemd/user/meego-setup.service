@@ -1,0 +1,10 @@
+[Unit]
+Description=MeeGo session environment and settings
+Requires=dbus.socket
+After=dbus.socket
+PartOf=meego-session.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/meego/session-setup

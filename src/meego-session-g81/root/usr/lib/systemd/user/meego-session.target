@@ -1,0 +1,4 @@
+[Unit]
+Description=MeeGo session
+Requires=meego-setup.service
+Wants=mthemedaemon.service timed.service applauncherd.service mcompositor.service sysuid.service meegotouchhome.service audio-shim.service ngfd.service meego-im-uiserver.service

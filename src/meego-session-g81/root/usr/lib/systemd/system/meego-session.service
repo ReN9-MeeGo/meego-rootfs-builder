@@ -1,0 +1,20 @@
+[Unit]
+Description=MeeGo session (meego-session.target of root's user manager)
+ConditionPathExists=!/etc/meego-no-autostart
+Requires=meego-xorg.service user@0.service
+Wants=bme-shim.service
+After=meego-xorg.service user@0.service bme-shim.service
+PartOf=meego-xorg.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=XDG_RUNTIME_DIR=/run/user/0
+ExecStartPre=-/usr/bin/systemctl --user reset-failed
+ExecStart=/usr/bin/systemctl --user start meego-session.target
+# Name the services: stopping only the target returns before they are gone.
+ExecStop=/usr/bin/systemctl --user stop meego-session.target meegotouchhome.service meego-im-uiserver.service sysuid.service mcompositor.service applauncherd.service ngfd.service audio-shim.service timed.service mthemedaemon.service meego-setup.service
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

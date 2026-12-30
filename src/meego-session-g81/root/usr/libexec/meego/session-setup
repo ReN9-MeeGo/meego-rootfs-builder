@@ -1,0 +1,45 @@
+#!/bin/sh
+# Settings and environment of the session. All units and D-Bus services inherit them.
+set -e
+. /etc/default/meego-session
+export DISPLAY=:0 QT_IM_MODULE=MInputContext ORIENTATION TOUCHSCREEN_DEVICE_NAME
+# Nokia's programs call services that do not exist here; warn instead of abort.
+export DBUS_FATAL_WARNINGS=0
+LD_PRELOAD=
+for h in morientationcompat credsstub strncmphook; do
+    [ -f /usr/lib/lib$h.so ] && LD_PRELOAD=$LD_PRELOAD${LD_PRELOAD:+:}/usr/lib/lib$h.so
+done
+QT_GRAPHICSSYSTEM=raster MEEGO_COMP_ARGS=-nohung
+MEEGO_HOME_ARGS="-software -o" MEEGO_SYSUID_ARGS=-software
+M=/opt/mesa-lima-utgard/lib
+LD_LIBRARY_PATH=$M LIBGL_DRIVERS_PATH=$M/dri EGL_PLATFORM=x11 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=lima
+case $MEEGO_GPU in
+full)
+    QT_GRAPHICSSYSTEM=native MEEGO_SYSUID_ARGS="-graphicssystem meego"
+    MEEGO_HOME_ARGS="-remote-theme -graphicssystem meego -fixed-orientation 0"
+    # Emulates EGL_KHR_lock_surface2 for the shared status bar pixmap.
+    LD_PRELOAD=$LD_PRELOAD:/usr/lib/libegllocksurface.so ;;
+soft)
+    LD_LIBRARY_PATH= LIBGL_DRIVERS_PATH= GALLIUM_DRIVER=llvmpipe MEEGO_COMP_ARGS=-software ;;
+esac
+systemctl --user set-environment DISPLAY="$DISPLAY" QT_IM_MODULE="$QT_IM_MODULE" ORIENTATION="$ORIENTATION" \
+    TOUCHSCREEN_DEVICE_NAME="$TOUCHSCREEN_DEVICE_NAME" DBUS_FATAL_WARNINGS=0 PULSE_PROP=media.role=multimedia QT_GRAPHICSSYSTEM="$QT_GRAPHICSSYSTEM" \
+    MEEGO_COMP_ARGS="$MEEGO_COMP_ARGS" MEEGO_HOME_ARGS="$MEEGO_HOME_ARGS" MEEGO_SYSUID_ARGS="$MEEGO_SYSUID_ARGS" \
+    LD_LIBRARY_PATH="$LD_LIBRARY_PATH" LIBGL_DRIVERS_PATH="$LIBGL_DRIVERS_PATH" EGL_PLATFORM=x11 \
+    LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER="$GALLIUM_DRIVER" LD_PRELOAD="$LD_PRELOAD"
+# The session bus starts services itself, with its own copy.
+export PULSE_PROP=media.role=multimedia
+export QT_GRAPHICSSYSTEM LD_LIBRARY_PATH LIBGL_DRIVERS_PATH EGL_PLATFORM LIBGL_ALWAYS_SOFTWARE GALLIUM_DRIVER LD_PRELOAD
+dbus-update-activation-environment DISPLAY QT_IM_MODULE ORIENTATION TOUCHSCREEN_DEVICE_NAME DBUS_FATAL_WARNINGS \
+    QT_GRAPHICSSYSTEM PULSE_PROP LD_LIBRARY_PATH LIBGL_DRIVERS_PATH EGL_PLATFORM LIBGL_ALWAYS_SOFTWARE GALLIUM_DRIVER LD_PRELOAD
+# Debian's gconf cannot parse floats here, and one makes it drop every default
+# after it. A package install brings them back.
+schemas=/var/lib/gconf/defaults/%gconf-tree.xml
+if grep -q '<default type="float"' "$schemas" 2>/dev/null; then
+    sed -i '/<default type="float"/d' "$schemas"
+    gconftool-2 --shutdown || true
+fi
+
+gconftool-2 --type=string -s /meegotouch/theme/name blanco
+gconftool-2 --type=string -s /meegotouch/target/name "$ORIENTATION"
+gconftool-2 --type=string -s /meegotouch/i18n/language "$MEEGO_LANG"
